@@ -7,12 +7,12 @@ solo se consulta a mano o en clase.
 |---|---|---|---|
 | `cap-01` | Repositorio, entorno, versiones fijadas, `.gitignore`, decorador de validación de entrada, limpieza | `src/validacion.py`, `src/limpieza.py`, `pyproject.toml`, `requirements.txt` | `test_limpieza.py` |
 | `cap-02` | Primera petición HTTP a la TRM, validación a mano de cada fila, ida y vuelta en JSON | `src/fuente.py`, `tests/datos/trm_2026_11.json` | `test_fuente.py` (con una respuesta falsa) |
-| `cap-03` | `ObservacionTRM` (`@dataclass`) y `SerieTRM` (composición): `rendimientos()`, `volatilidad(ventana)`, `__len__`, `__repr__` | `src/serie.py` | `test_serie.py` |
+| `cap-03` | `ObservacionTRM` (`@dataclass(frozen=True)`) y `SerieTRM` por composición: `__repr__`, `__len__`, `__iter__`, `__getitem__` por fechas, `rendimientos()`, `volatilidad(ventana)`; `FuenteTRM` (abc) con `FuenteDatosGov` y `FuenteMuestra`, y `construir_serie(origen, …)` para cualquier objeto con `.pedir()` | `src/serie.py`, `src/fuentes.py` | `test_serie.py`, `test_fuentes.py` |
 | `cap-04` | Modelo Pydantic `ObservacionTRM` con coerción desde texto y `desde ≤ hasta`; sustituye la validación a mano del 2 | `src/modelos.py` | `test_modelos.py` (los 422 que vendrán) |
 | `cap-05` | Primer servicio: `GET /trm/ultima`, `GET /trm?desde&hasta`, `GET /health` | `src/app.py` | `test_app.py` |
 | `cap-06` | FastAPI con routers (`/trm`, `/exposiciones`); CRUD de `Exposicion`; `GET /exposiciones/{id}/var?nivel=` (VaR histórico) | `src/routers/` | CRUD y VaR |
 | `cap-07` | Validadores de rango, modelos anidados (`RespuestaVaR`), manejo del 422, política de huecos (paso de tiempo) | `src/modelos.py` | casos límite |
-| `cap-08` | `Settings(BaseSettings)`: URL, token de Socrata (opcional), `lambda_ewma`, `nivel_var`; `Depends(get_fuente)` | `src/config.py`, `.env.example` | fuente sustituida |
+| `cap-08` | `Settings(BaseSettings)`: URL, token de Socrata (opcional), `lambda_ewma`, `nivel_var`; `Depends(get_fuente)` con la `FuenteTRM` del 3 | `src/config.py`, `.env.example` | fuente sustituida |
 | `cap-09` | SQLAlchemy 2.0: `observacion_trm`, `exposicion`, `registro_prediccion` (vacía); caché transparente; Alembic | `src/db/` | BD en memoria |
 | `cap-10` | pytest + `TestClient`, `dependency_overrides`, fuente falsa, pruebas de propiedad | `tests/` | toda la suite |
 | `cap-11` | Dockerfile multietapa, usuario no root, `HEALTHCHECK` | `Dockerfile`, `.dockerignore` | la imagen arranca |
