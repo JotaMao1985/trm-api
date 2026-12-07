@@ -36,4 +36,6 @@ def test_cualquier_objeto_con_pedir_sirve():
             return [{"valor": "3000", "vigenciadesde": "2026-11-02T00:00:00.000",
                      "vigenciahasta": "2026-11-02T00:00:00.000"}]
 
-    assert len(construir_serie(FuenteFija(), date(2026, 11, 1), date(2026, 11, 30))) == 1
+    serie = construir_serie(FuenteFija(), date(2026, 11, 1), date(2026, 11, 30))
+    assert len(serie) == 1
+    assert repr(serie) == "<SerieTRM: 1 observación, 2026-11-02 a 2026-11-02>"

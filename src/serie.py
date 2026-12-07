@@ -21,10 +21,12 @@ class SerieTRM:
         self._observaciones = sorted(observaciones, key=lambda o: o.desde)
 
     def __repr__(self) -> str:
+        # No se puede escribir como una expresión que la recree, así que va entre < >.
         if not self._observaciones:
-            return "SerieTRM(vacía)"
+            return "<SerieTRM vacía>"
         primera, ultima = self._observaciones[0], self._observaciones[-1]
-        return f"SerieTRM({len(self)} observaciones, {primera.desde} a {ultima.hasta})"
+        n = len(self)
+        return f"<SerieTRM: {n} {'observación' if n == 1 else 'observaciones'}, {primera.desde} a {ultima.hasta}>"
 
     def __len__(self) -> int:
         return len(self._observaciones)

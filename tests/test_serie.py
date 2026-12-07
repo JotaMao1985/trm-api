@@ -25,7 +25,7 @@ def test_observacion_es_inmutable_y_comparable():
 
 def test_metodos_especiales(noviembre):
     assert len(noviembre) == 17
-    assert repr(noviembre) == "SerieTRM(17 observaciones, 2026-10-31 a 2026-11-30)"
+    assert repr(noviembre) == "<SerieTRM: 17 observaciones, 2026-10-31 a 2026-11-30>"
     assert [o.valor for o in noviembre][:2] == [3182.99, 3235.59]
     assert noviembre[0].desde == date(2026, 10, 31)
     assert len(noviembre[date(2026, 11, 20):date(2026, 11, 30)]) == 6
@@ -47,5 +47,5 @@ def test_volatilidad(noviembre):
 
 
 def test_serie_vacia():
-    assert repr(SerieTRM([])) == "SerieTRM(vacía)"
+    assert repr(SerieTRM([])) == "<SerieTRM vacía>"
     assert len(SerieTRM([])) == 0
