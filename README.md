@@ -16,6 +16,15 @@ python -m pytest
 
 Las pruebas **no usan la red**.
 
+Desde `cap-05` el repositorio es un servicio. Se levanta desde la raíz con:
+
+```bash
+uvicorn app:app --app-dir src --reload
+```
+
+y responde en `http://127.0.0.1:8000/health`, `/trm?desde=2026-11-03&hasta=2026-11-07`, `/trm/ultima` y
+`/trm/rendimientos`; la documentación interactiva está en `/docs`. Esas rutas sí consultan la API real.
+
 ## Datos
 Superintendencia Financiera de Colombia, *Tasa de Cambio Representativa del Mercado- TRM*, Portal de Datos
 Abiertos de Colombia (datos.gov.co), conjunto `32sa-8pi3`. Licencia

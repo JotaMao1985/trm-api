@@ -33,3 +33,16 @@ class ObservacionTRM(BaseModel):
         if self.desde > self.hasta:
             raise ValueError(f"vigencia invertida: {self.desde} > {self.hasta}")
         return self
+
+
+class RangoFechas(BaseModel):
+    """Los parámetros desde y hasta de una consulta (capítulo 5), con la misma regla que la vigencia."""
+
+    desde: date
+    hasta: date
+
+    @model_validator(mode="after")
+    def en_orden(self) -> "RangoFechas":
+        if self.desde > self.hasta:
+            raise ValueError(f"rango invertido: {self.desde} > {self.hasta}")
+        return self
