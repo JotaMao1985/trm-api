@@ -3,5 +3,7 @@
 __pycache__/
 .pytest_cache/
 .mypy_cache/
+# datos/ guarda descargas locales; la muestra congelada de las pruebas sí se versiona
 datos/
+!tests/datos/
 *.db
