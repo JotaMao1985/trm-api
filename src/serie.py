@@ -1,17 +1,9 @@
-"""La serie de la TRM: cada observación y la serie que las agrupa."""
+"""La serie de la TRM: agrupa las observaciones (el modelo de cada una está en modelos.py)."""
 import math
 import statistics
 from collections.abc import Iterator
-from dataclasses import dataclass
-from datetime import date
 
-
-@dataclass(frozen=True)
-class ObservacionTRM:
-    """Una fila de la TRM: un valor vigente entre dos fechas (inclusive)."""
-    valor: float
-    desde: date
-    hasta: date
+from modelos import ObservacionTRM
 
 
 class SerieTRM:

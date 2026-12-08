@@ -5,7 +5,8 @@ from abc import ABC, abstractmethod
 from datetime import date
 
 import fuente
-from serie import ObservacionTRM, SerieTRM
+from modelos import ObservacionTRM
+from serie import SerieTRM
 
 
 class FuenteTRM(ABC):
@@ -39,5 +40,8 @@ class FuenteMuestra(FuenteTRM):
 
 
 def construir_serie(origen, desde: date, hasta: date) -> SerieTRM:
-    """Pide las filas a cualquier objeto que tenga .pedir(desde, hasta) y arma la serie."""
-    return SerieTRM([ObservacionTRM(**fuente.a_registro(f)) for f in origen.pedir(desde, hasta)])
+    """Pide las filas a cualquier objeto que tenga .pedir(desde, hasta) y arma la serie.
+
+    Cada fila cruda se valida con el modelo: un dato malo lanza pydantic.ValidationError.
+    """
+    return SerieTRM([ObservacionTRM.model_validate(f) for f in origen.pedir(desde, hasta)])

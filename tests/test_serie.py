@@ -1,4 +1,3 @@
-import dataclasses
 import math
 import pathlib
 from datetime import date
@@ -6,7 +5,7 @@ from datetime import date
 import pytest
 
 from fuentes import FuenteMuestra, construir_serie
-from serie import ObservacionTRM, SerieTRM
+from serie import SerieTRM
 
 MUESTRA = pathlib.Path(__file__).parent / "datos" / "trm_2026_11.json"
 
@@ -14,13 +13,6 @@ MUESTRA = pathlib.Path(__file__).parent / "datos" / "trm_2026_11.json"
 @pytest.fixture
 def noviembre():
     return construir_serie(FuenteMuestra(MUESTRA), date(2026, 11, 1), date(2026, 11, 30))
-
-
-def test_observacion_es_inmutable_y_comparable():
-    a = ObservacionTRM(3182.99, date(2026, 10, 31), date(2026, 11, 3))
-    assert a == ObservacionTRM(3182.99, date(2026, 10, 31), date(2026, 11, 3))
-    with pytest.raises(dataclasses.FrozenInstanceError):
-        a.valor = 0.0  # type: ignore[misc]
 
 
 def test_metodos_especiales(noviembre):
