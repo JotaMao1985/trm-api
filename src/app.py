@@ -3,8 +3,9 @@
 Se levanta desde la raíz del repositorio con:
     uvicorn app:app --app-dir src --reload
 
-Todas las rutas son `def`: la fuente usa requests (o lee un archivo), que bloquea, y FastAPI corre
-cada `def` en un hilo aparte para no detener a las demás peticiones.
+Las rutas que consultan la fuente son `def`: la fuente usa requests (o lee un archivo), que bloquea,
+y FastAPI corre cada `def` en un hilo aparte para no detener a las demás peticiones. /health no espera
+nada, así que va con `async def`, como recomienda la documentación de FastAPI para el cómputo trivial.
 """
 from datetime import date, timedelta
 from typing import Annotated
@@ -41,7 +42,7 @@ def serie_o_502(desde: date, hasta: date) -> SerieTRM:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
+async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
