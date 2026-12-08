@@ -23,10 +23,16 @@ uvicorn app:app --app-dir src --reload
 ```
 
 y responde en `http://127.0.0.1:8000/health`, `/trm?desde=2026-11-03&hasta=2026-11-07`, `/trm/ultima` y
-`/trm/rendimientos`; la documentación interactiva está en `/docs`. Esas rutas sí consultan la API real.
+`/trm/rendimientos`. Esas rutas sí consultan la API real.
+
+Desde `cap-06` las rutas viven en `src/routers/` (`salud`, `trm` y `exposiciones`), y lo que comparten (la
+fuente, el día de hoy, el 502) en `src/servicio.py`. `/exposiciones` guarda posiciones en dólares **en memoria**
+(se pierden al reiniciar) y `/exposiciones/{id}/var` da su VaR histórico en pesos. El contrato se lee en
+`/openapi.json`, en Swagger UI (`/docs`) y en Redoc (`/redoc`).
 
 ## Datos
 Superintendencia Financiera de Colombia, *Tasa de Cambio Representativa del Mercado- TRM*, Portal de Datos
 Abiertos de Colombia (datos.gov.co), conjunto `32sa-8pi3`. Licencia
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). La muestra de `tests/datos/` es un extracto de
-ese conjunto, sin cambios, y se comparte con la misma licencia.
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Las dos muestras de `tests/datos/` son extractos de
+ese conjunto, sin cambios, y se comparte con la misma licencia. Hasta `cap-05` la muestra no estaba versionada
+(la excluía el `.gitignore`); llega con `cap-06`.

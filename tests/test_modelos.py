@@ -1,4 +1,4 @@
-"""Pruebas del modelo. Cada dato malo se provoca a propósito: son los 422 que vendrán en el capítulo 6."""
+"""Pruebas del modelo. Cada dato malo se provoca a propósito: son los 422 que FastAPI devuelve desde el capítulo 5."""
 import json
 import pathlib
 from datetime import date

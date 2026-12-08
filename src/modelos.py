@@ -46,3 +46,26 @@ class RangoFechas(BaseModel):
         if self.desde > self.hasta:
             raise ValueError(f"rango invertido: {self.desde} > {self.hasta}")
         return self
+
+
+class ExposicionNueva(BaseModel):
+    """Lo que manda el cliente para crear o reemplazar una exposición (capítulo 6): sin id, que lo asigna el servidor."""
+
+    nombre: Annotated[str, Field(min_length=1, max_length=80)]
+    monto_usd: Annotated[float, Field(gt=0, allow_inf_nan=False)]
+
+
+class Exposicion(ExposicionNueva):
+    """Una posición en dólares, tal como el servicio la guarda y la devuelve."""
+
+    id: int
+
+
+class VaRHistorico(BaseModel):
+    """El VaR histórico de una exposición, en pesos (capítulo 6; en el 7 pasa a un modelo anidado)."""
+
+    exposicion_id: int
+    nivel: float
+    n_rendimientos: int
+    trm: float  # la última TRM del rango: con ella se pasa la pérdida de dólares a pesos
+    var_cop: float

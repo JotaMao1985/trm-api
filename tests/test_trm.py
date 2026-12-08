@@ -1,27 +1,11 @@
-"""El servicio, sin red: la fuente se cambia por la muestra de noviembre de 2026."""
-import pathlib
+"""El router de la TRM, sin red: la fuente es la muestra de noviembre de 2026 (ver conftest.py)."""
 from datetime import date
 
 import pytest
 import requests
-from fastapi.testclient import TestClient
 
-import app as modulo
-from fuentes import FuenteMuestra, FuenteTRM
-
-MUESTRA = pathlib.Path(__file__).parent / "datos" / "trm_2026_11.json"
-
-
-@pytest.fixture
-def cliente(monkeypatch):
-    monkeypatch.setattr(modulo, "fuente", FuenteMuestra(MUESTRA))
-    monkeypatch.setattr(modulo, "hoy", lambda: date(2026, 11, 30))
-    return TestClient(modulo.app)
-
-
-def test_health(cliente):
-    r = cliente.get("/health")
-    assert r.status_code == 200 and r.json() == {"status": "ok"}
+import servicio
+from fuentes import FuenteTRM
 
 
 def test_trm_devuelve_observaciones(cliente):
@@ -36,7 +20,7 @@ def test_trm_ultima(cliente):
 
 
 def test_trm_ultima_sin_datos(cliente, monkeypatch):
-    monkeypatch.setattr(modulo, "hoy", lambda: date(2027, 1, 31))
+    monkeypatch.setattr(servicio, "hoy", lambda: date(2027, 1, 31))
     assert cliente.get("/trm/ultima").status_code == 404
 
 
@@ -73,11 +57,5 @@ class FuenteRota(FuenteTRM):
 
 @pytest.mark.parametrize("origen", [FuenteCaida(), FuenteRota()])
 def test_si_falla_la_fuente_es_502(cliente, monkeypatch, origen):
-    monkeypatch.setattr(modulo, "fuente", origen)
+    monkeypatch.setattr(servicio, "fuente", origen)
     assert cliente.get("/trm", params={"desde": "2026-11-03", "hasta": "2026-11-03"}).status_code == 502
-
-
-def test_el_contrato_publica_el_modelo(cliente):
-    esquema = cliente.get("/openapi.json").json()
-    assert "ObservacionTRM" in esquema["components"]["schemas"]
-    assert [p["name"] for p in esquema["paths"]["/trm"]["get"]["parameters"]] == ["desde", "hasta"]
