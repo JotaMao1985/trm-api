@@ -8,7 +8,7 @@ def esquema(cliente):
 
 
 def test_publica_los_modelos(esquema):
-    assert {"ObservacionTRM", "Exposicion", "ExposicionNueva", "VaRHistorico", "Error"} <= set(
+    assert {"ObservacionTRM", "Exposicion", "ExposicionNueva", "RespuestaVaR", "Muestra", "Metodo", "Rechazos", "Error"} <= set(
         esquema["components"]["schemas"])
 
 
@@ -36,3 +36,19 @@ def test_las_rutas_se_agrupan_por_router(esquema):
 def test_redoc_y_swagger_responden(cliente):
     assert cliente.get("/docs").status_code == 200
     assert cliente.get("/redoc").status_code == 200
+
+
+@pytest.mark.parametrize("ruta, metodo", [
+    ("/trm", "get"), ("/trm/revision", "get"), ("/exposiciones", "post"), ("/exposiciones/{exposicion_id}/var", "get"),
+])
+def test_el_422_publicado_es_el_propio(esquema, ruta, metodo):
+    """Capítulo 7: el manejador cambia el cuerpo del 422, y responses= lo lleva a /docs."""
+    contenido = esquema["paths"][ruta][metodo]["responses"]["422"]["content"]["application/json"]
+    assert contenido["schema"] == {"$ref": "#/components/schemas/Rechazos"}
+
+
+def test_el_nivel_lleva_su_descripcion(esquema):
+    nivel = next(p for p in esquema["paths"]["/exposiciones/{exposicion_id}/var"]["get"]["parameters"]
+                 if p["name"] == "nivel")
+    assert nivel["schema"]["exclusiveMinimum"] == 0.5 and nivel["schema"]["exclusiveMaximum"] == 1
+    assert nivel["description"].startswith("Nivel de confianza del VaR")

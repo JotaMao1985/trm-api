@@ -46,6 +46,29 @@ class SerieTRM:
             return [math.log(b / a) for a, b in zip(v, v[1:])]
         return [b / a - 1 for a, b in zip(v, v[1:])]
 
+    def huecos(self) -> list[tuple[ObservacionTRM, ObservacionTRM]]:
+        """Parejas seguidas cuyas vigencias no se tocan (capítulo 7): la segunda no empieza el día siguiente."""
+        o = self._observaciones
+        return [(a, b) for a, b in zip(o, o[1:]) if (b.desde - a.hasta).days != 1]
+
+    def dias_por_rendimiento(self) -> dict[int, int]:
+        """Cuántos rendimientos cubren 1, 2, 3… días (capítulo 7).
+
+        El rendimiento entre dos observaciones seguidas cubre los días de vigencia de la primera: la del viernes
+        rige hasta el lunes, así que el rendimiento que sigue cubre tres días.
+        """
+        cuenta: dict[int, int] = {}
+        for a in self._observaciones[:-1]:
+            dias = (a.hasta - a.desde).days + 1
+            cuenta[dias] = cuenta.get(dias, 0) + 1
+        return dict(sorted(cuenta.items()))
+
+    def saltos(self, umbral: float) -> list[tuple[ObservacionTRM, ObservacionTRM, float]]:
+        """Observaciones cuyo log-rendimiento frente a la anterior pasa del umbral, en valor absoluto (capítulo 7)."""
+        o = self._observaciones
+        pares = [(a, b, math.log(b.valor / a.valor)) for a, b in zip(o, o[1:])]
+        return [(a, b, r) for a, b, r in pares if abs(r) > umbral]
+
     def volatilidad(self, ventana: int) -> list[float]:
         """Desviación estándar muestral móvil de los rendimientos logarítmicos."""
         r = self.rendimientos(logaritmicos=True)

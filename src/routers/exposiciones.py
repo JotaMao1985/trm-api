@@ -1,4 +1,4 @@
-"""Las exposiciones: posiciones en dólares que el servicio guarda, y su VaR histórico (capítulo 6).
+"""Las exposiciones: posiciones en dólares que el servicio guarda, y su VaR histórico (capítulos 6 y 7).
 
 Se guardan en un diccionario en memoria: al reiniciar el servicio se pierden. El capítulo 9 las lleva a
 una base de datos.
@@ -8,10 +8,12 @@ from typing import Annotated
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ValidationError
 
 import servicio
-from modelos import Exposicion, ExposicionNueva, RangoFechas, VaRHistorico
-from servicio import FALLA_FUENTE, Error, Respuestas
+from modelos import Exposicion, ExposicionNueva, Hueco, Metodo, Muestra, Nivel, RangoFechas, RespuestaVaR
+from servicio import FALLA_FUENTE, RECHAZOS, Error, Respuestas
 
 router = APIRouter(prefix="/exposiciones", tags=["exposiciones"])
 
@@ -33,7 +35,7 @@ def _nombre_libre(nombre: str, salvo: int | None = None) -> None:
         raise HTTPException(status_code=409, detail=f"ya hay una exposición llamada {nombre!r}")
 
 
-@router.post("", status_code=201, responses=NOMBRE_REPETIDO)
+@router.post("", status_code=201, responses=NOMBRE_REPETIDO | RECHAZOS)
 def crear(nueva: ExposicionNueva, response: Response) -> Exposicion:
     """Crea una exposición. El id lo asigna el servidor, y la dirección del recurso nuevo va en Location."""
     _nombre_libre(nueva.nombre)
@@ -49,13 +51,13 @@ def listar() -> list[Exposicion]:
     return list(_exposiciones.values())
 
 
-@router.get("/{exposicion_id}", responses=NO_EXISTE)
+@router.get("/{exposicion_id}", responses=NO_EXISTE | RECHAZOS)
 def obtener(exposicion_id: int) -> Exposicion:
     """Una exposición por su id."""
     return _buscar(exposicion_id)
 
 
-@router.put("/{exposicion_id}", responses=NO_EXISTE | NOMBRE_REPETIDO)
+@router.put("/{exposicion_id}", responses=NO_EXISTE | NOMBRE_REPETIDO | RECHAZOS)
 def reemplazar(exposicion_id: int, nueva: ExposicionNueva) -> Exposicion:
     """Reemplaza la exposición entera. Repetir la misma petición deja el mismo estado: PUT es idempotente."""
     _buscar(exposicion_id)
@@ -64,35 +66,55 @@ def reemplazar(exposicion_id: int, nueva: ExposicionNueva) -> Exposicion:
     return _exposiciones[exposicion_id]
 
 
-@router.delete("/{exposicion_id}", status_code=204, responses=NO_EXISTE)
+@router.delete("/{exposicion_id}", status_code=204, responses=NO_EXISTE | RECHAZOS)
 def borrar(exposicion_id: int) -> None:
     """Borra la exposición. La respuesta 204 no lleva cuerpo."""
     _buscar(exposicion_id)
     del _exposiciones[exposicion_id]
 
 
-@router.get("/{exposicion_id}/var", responses=NO_EXISTE | FALLA_FUENTE)
+class _Calculo(BaseModel):
+    """Las dos reglas que solo se pueden comprobar con los datos, validadas juntas: así llegan los dos errores."""
+
+    muestra: Muestra
+    metodo: Metodo
+
+
+@router.get("/{exposicion_id}/var", responses=NO_EXISTE | FALLA_FUENTE | RECHAZOS)
 def var_historico(
     exposicion_id: int,
     rango: Annotated[RangoFechas, Query()],
-    nivel: Annotated[float, Query(gt=0.5, lt=1)] = 0.95,
-) -> VaRHistorico:
+    nivel: Annotated[Nivel, Query()] = 0.95,
+) -> RespuestaVaR:
     """VaR histórico de la exposición, en pesos.
 
     Es la pérdida que solo una fracción 1 - nivel de los rendimientos del rango habría superado, aplicada al
-    monto en dólares y a la última TRM del rango.
+    monto en dólares y a la última TRM del rango. Responde 422 si la serie tiene huecos o si no tiene
+    rendimientos suficientes para el nivel pedido.
     """
     exposicion = _buscar(exposicion_id)
     serie = servicio.serie_o_502(rango.desde, rango.hasta)
-    if len(serie) < 2:
-        raise HTTPException(status_code=422, detail=f"se necesitan al menos 2 observaciones; el rango tiene {len(serie)}")
-    rendimientos = serie.rendimientos()
-    trm = list(serie)[-1].valor
-    cuantil = float(np.quantile(rendimientos, 1 - nivel))  # interpolación lineal, el método por omisión de NumPy
-    return VaRHistorico(
-        exposicion_id=exposicion_id,
-        nivel=nivel,
-        n_rendimientos=len(rendimientos),
-        trm=trm,
-        var_cop=round(-cuantil * exposicion.monto_usd * trm, 2),
+    observaciones = list(serie)
+    try:
+        calculo = _Calculo.model_validate({
+            "muestra": {
+                "desde": observaciones[0].desde if observaciones else rango.desde,
+                "hasta": observaciones[-1].hasta if observaciones else rango.hasta,
+                "n_observaciones": len(observaciones),
+                "dias_por_rendimiento": serie.dias_por_rendimiento(),
+                "huecos": [Hueco(vence=a.hasta, sigue=b.desde) for a, b in serie.huecos()],
+            },
+            "metodo": {"nivel": nivel, "n_rendimientos": max(len(observaciones) - 1, 0)},
+        })
+    except ValidationError as e:
+        # Dentro de la ruta un ValidationError sería un 500: se relanza como lo que es, un 422.
+        raise RequestValidationError(e.errors(include_url=False))
+    cuantil = float(np.quantile(serie.rendimientos(), 1 - nivel))  # interpolación lineal, el método por omisión de NumPy
+    trm = observaciones[-1]
+    return RespuestaVaR(
+        exposicion=exposicion,
+        muestra=calculo.muestra,
+        metodo=calculo.metodo,
+        trm_cierre=trm,
+        var_cop=round(-cuantil * exposicion.monto_usd * trm.valor, 2),
     )

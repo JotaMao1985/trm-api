@@ -32,7 +32,7 @@ def test_trm_ultima_sin_datos(cliente, monkeypatch):
 def test_parametros_malos_dan_422(cliente, params, tipo):
     r = cliente.get("/trm", params=params)
     assert r.status_code == 422
-    assert tipo in [e["type"] for e in r.json()["detail"]]
+    assert tipo in [e["regla"] for e in r.json()["rechazos"]]
 
 
 def test_rendimientos(cliente):

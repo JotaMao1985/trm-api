@@ -30,9 +30,13 @@ fuente, el día de hoy, el 502) en `src/servicio.py`. `/exposiciones` guarda pos
 (se pierden al reiniciar) y `/exposiciones/{id}/var` da su VaR histórico en pesos. El contrato se lee en
 `/openapi.json`, en Swagger UI (`/docs`) y en Redoc (`/redoc`).
 
+Desde `cap-07` el VaR responde con un modelo anidado (la muestra, el método y la TRM de cierre) y se niega, con
+un 422, si la serie tiene huecos o no tiene rendimientos suficientes para el nivel pedido. `/trm/revision` marca,
+sin rechazarlos, los saltos sospechosos. Todo 422 sale con el mismo cuerpo: `{"rechazos": [...]}`.
+
 ## Datos
 Superintendencia Financiera de Colombia, *Tasa de Cambio Representativa del Mercado- TRM*, Portal de Datos
 Abiertos de Colombia (datos.gov.co), conjunto `32sa-8pi3`. Licencia
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Las dos muestras de `tests/datos/` son extractos de
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Las tres muestras de `tests/datos/` son extractos de
 ese conjunto, sin cambios, y se comparte con la misma licencia. Hasta `cap-05` la muestra no estaba versionada
 (la excluía el `.gitignore`); llega con `cap-06`.

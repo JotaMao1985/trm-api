@@ -17,7 +17,7 @@ def test_el_id_lo_asigna_el_servidor(cliente):
 
 def test_monto_no_positivo_da_422(cliente):
     r = cliente.post("/exposiciones", json={**EXPORTACION, "monto_usd": 0})
-    assert r.status_code == 422 and r.json()["detail"][0]["type"] == "greater_than"
+    assert r.status_code == 422 and r.json()["rechazos"][0]["regla"] == "greater_than"
 
 
 def test_nombre_repetido_da_409(cliente):
