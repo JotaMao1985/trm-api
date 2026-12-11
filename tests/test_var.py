@@ -1,7 +1,7 @@
 """El VaR histórico, con las dos muestras congeladas."""
 import pytest
 
-import servicio
+from dependencias import get_fuente
 from conftest import ENERO_A_NOVIEMBRE
 from fuentes import FuenteMuestra
 
@@ -28,8 +28,8 @@ def test_noviembre_al_90(cliente):
     assert r.json()["var_cop"] == pytest.approx(1386704.03)
 
 
-def test_var_con_enero_a_noviembre(cliente, monkeypatch):
-    monkeypatch.setattr(servicio, "fuente", FuenteMuestra(ENERO_A_NOVIEMBRE))
+def test_var_con_enero_a_noviembre(cliente, sustituir):
+    sustituir(get_fuente, FuenteMuestra(ENERO_A_NOVIEMBRE))
     cliente.post("/exposiciones", json=EXPORTACION)
     r = cliente.get("/exposiciones/1/var", params=ANIO)
     assert r.status_code == 200
@@ -42,8 +42,8 @@ def test_var_con_enero_a_noviembre(cliente, monkeypatch):
     assert cuerpo["var_cop"] == pytest.approx(5787846.92)
 
 
-def test_var_crece_con_el_nivel(cliente, monkeypatch):
-    monkeypatch.setattr(servicio, "fuente", FuenteMuestra(ENERO_A_NOVIEMBRE))
+def test_var_crece_con_el_nivel(cliente, sustituir):
+    sustituir(get_fuente, FuenteMuestra(ENERO_A_NOVIEMBRE))
     cliente.post("/exposiciones", json=EXPORTACION)
     v95 = cliente.get("/exposiciones/1/var", params={**ANIO, "nivel": 0.95}).json()["var_cop"]
     v99 = cliente.get("/exposiciones/1/var", params={**ANIO, "nivel": 0.99}).json()["var_cop"]

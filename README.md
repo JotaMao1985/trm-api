@@ -34,6 +34,18 @@ Desde `cap-07` el VaR responde con un modelo anidado (la muestra, el método y l
 un 422, si la serie tiene huecos o no tiene rendimientos suficientes para el nivel pedido. `/trm/revision` marca,
 sin rechazarlos, los saltos sospechosos. Todo 422 sale con el mismo cuerpo: `{"rechazos": [...]}`.
 
+Desde `cap-08` lo que cambia entre despliegues sale del código: `src/config.py` lo lee de variables de entorno
+con el prefijo `TRM_` o de un archivo `.env` en la carpeta desde la que se lanza el servicio. Para empezar:
+
+```bash
+cp .env.example .env
+```
+
+`.env` no se sube a git; `.env.example`, que lista todas las variables sin secretos, sí. Si una variable de
+entorno y el `.env` dicen cosas distintas, gana la variable de entorno. Con una configuración inválida (por
+ejemplo `TRM_NIVEL_VAR=1.5`) el servicio no arranca. Las rutas reciben la configuración, la fuente y el día de
+hoy con `Depends` (`src/dependencias.py`), y las pruebas los cambian con `app.dependency_overrides`.
+
 ## Datos
 Superintendencia Financiera de Colombia, *Tasa de Cambio Representativa del Mercado- TRM*, Portal de Datos
 Abiertos de Colombia (datos.gov.co), conjunto `32sa-8pi3`. Licencia

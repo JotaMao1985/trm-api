@@ -4,7 +4,8 @@ import logging
 
 import pytest
 
-import servicio
+from config import Settings
+from dependencias import get_fuente, get_settings
 from conftest import DATOS, ENERO_A_NOVIEMBRE
 from fuentes import FuenteMuestra
 
@@ -22,34 +23,34 @@ def muestra_cambiada(tmp_path, cambio):
     return FuenteMuestra(ruta)
 
 
-def test_la_historia_no_tiene_saltos_ni_huecos(cliente, monkeypatch):
-    monkeypatch.setattr(servicio, "fuente", FuenteMuestra(HISTORIA))
+def test_la_historia_no_tiene_saltos_ni_huecos(cliente, sustituir):
+    sustituir(get_fuente, FuenteMuestra(HISTORIA))
     r = cliente.get("/trm/revision", params={"desde": "1991-01-01", "hasta": "2026-12-31"})
     assert r.json() == {"n_observaciones": 8401, "umbral": 0.1, "sospechosas": [], "huecos": []}
 
 
-def test_el_mayor_salto_de_la_historia(cliente, monkeypatch):
+def test_el_mayor_salto_de_la_historia(cliente, sustituir):
     """La referencia del umbral: 0,0593 el 2020-03-10."""
-    monkeypatch.setattr(servicio, "UMBRAL_SALTO", 0.05)
-    monkeypatch.setattr(servicio, "fuente", FuenteMuestra(HISTORIA))
+    sustituir(get_settings, Settings(_env_file=None, umbral_salto=0.05))
+    sustituir(get_fuente, FuenteMuestra(HISTORIA))
     r = cliente.get("/trm/revision", params={"desde": "2020-03-01", "hasta": "2020-03-31"})
     mayor = max(r.json()["sospechosas"], key=lambda s: abs(s["log_rendimiento"]))
     assert mayor["observacion"]["desde"] == "2020-03-10" and mayor["log_rendimiento"] == 0.0593
 
 
-def test_un_3235_sin_coma_se_marca_y_no_se_rechaza(cliente, monkeypatch, tmp_path):
+def test_un_3235_sin_coma_se_marca_y_no_se_rechaza(cliente, sustituir, tmp_path):
     """El «3.235» del capítulo 4 entra como 3,235 pesos: es positivo, así que solo un rango estadístico lo ve."""
     def sin_coma(filas):
         filas[5]["valor"] = "3.235"
-    monkeypatch.setattr(servicio, "fuente", muestra_cambiada(tmp_path, sin_coma))
+    sustituir(get_fuente, muestra_cambiada(tmp_path, sin_coma))
     assert cliente.get("/trm", params=NOVIEMBRE).status_code == 200
     r = cliente.get("/trm/revision", params=NOVIEMBRE)
     saltos = [(s["observacion"]["valor"], s["log_rendimiento"]) for s in r.json()["sospechosas"]]
     assert saltos == [(3.235, -6.9086), (3297.07, 6.9268)]  # el dato malo produce dos saltos: el de entrada y el de salida
 
 
-def test_un_hueco_impide_el_var(cliente, monkeypatch, tmp_path):
-    monkeypatch.setattr(servicio, "fuente", muestra_cambiada(tmp_path, lambda filas: filas.pop(5)))
+def test_un_hueco_impide_el_var(cliente, sustituir, tmp_path):
+    sustituir(get_fuente, muestra_cambiada(tmp_path, lambda filas: filas.pop(5)))
     cliente.post("/exposiciones", json=EXPORTACION)
     r = cliente.get("/exposiciones/1/var", params={**NOVIEMBRE, "nivel": 0.9})
     assert r.status_code == 422
@@ -58,8 +59,8 @@ def test_un_hueco_impide_el_var(cliente, monkeypatch, tmp_path):
     assert rechazo["contexto"] == {"vence": "2026-11-09", "sigue": "2026-11-11", "huecos": 1}
 
 
-def test_las_dos_reglas_llegan_juntas(cliente, monkeypatch, tmp_path):
-    monkeypatch.setattr(servicio, "fuente", muestra_cambiada(tmp_path, lambda filas: filas.pop(5)))
+def test_las_dos_reglas_llegan_juntas(cliente, sustituir, tmp_path):
+    sustituir(get_fuente, muestra_cambiada(tmp_path, lambda filas: filas.pop(5)))
     cliente.post("/exposiciones", json=EXPORTACION)
     r = cliente.get("/exposiciones/1/var", params=NOVIEMBRE)
     assert [(e["campo"], e["regla"]) for e in r.json()["rechazos"]] == [
@@ -85,8 +86,8 @@ def test_cada_rechazo_queda_en_la_bitacora(cliente, caplog):
     assert caplog.messages == ["POST /exposiciones: 2 rechazo(s) ['greater_than', 'string_too_short']"]
 
 
-def test_la_respuesta_cuenta_los_dias_de_cada_rendimiento(cliente, monkeypatch):
-    monkeypatch.setattr(servicio, "fuente", FuenteMuestra(ENERO_A_NOVIEMBRE))
+def test_la_respuesta_cuenta_los_dias_de_cada_rendimiento(cliente, sustituir):
+    sustituir(get_fuente, FuenteMuestra(ENERO_A_NOVIEMBRE))
     cliente.post("/exposiciones", json=EXPORTACION)
     muestra = cliente.get("/exposiciones/1/var", params={"desde": "2026-01-01", "hasta": "2026-11-30"}).json()["muestra"]
     assert sum(muestra["dias_por_rendimiento"].values()) == 213 and muestra["dias_por_rendimiento"]["1"] == 163

@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 import requests
 
-import servicio
+from dependencias import get_fuente, hoy
 from fuentes import FuenteTRM
 
 
@@ -19,8 +19,8 @@ def test_trm_ultima(cliente):
     assert r.status_code == 200 and r.json() == {"valor": 3498.46, "desde": "2026-11-28", "hasta": "2026-11-30"}
 
 
-def test_trm_ultima_sin_datos(cliente, monkeypatch):
-    monkeypatch.setattr(servicio, "hoy", lambda: date(2027, 1, 31))
+def test_trm_ultima_sin_datos(cliente, sustituir):
+    sustituir(hoy, date(2027, 1, 31))
     assert cliente.get("/trm/ultima").status_code == 404
 
 
@@ -56,6 +56,6 @@ class FuenteRota(FuenteTRM):
 
 
 @pytest.mark.parametrize("origen", [FuenteCaida(), FuenteRota()])
-def test_si_falla_la_fuente_es_502(cliente, monkeypatch, origen):
-    monkeypatch.setattr(servicio, "fuente", origen)
+def test_si_falla_la_fuente_es_502(cliente, sustituir, origen):
+    sustituir(get_fuente, origen)
     assert cliente.get("/trm", params={"desde": "2026-11-03", "hasta": "2026-11-03"}).status_code == 502

@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ValidationError
 
 import servicio
+from dependencias import Config, SerieDelRango
 from modelos import Exposicion, ExposicionNueva, Hueco, Metodo, Muestra, Nivel, RangoFechas, RespuestaVaR
 from servicio import FALLA_FUENTE, RECHAZOS, Error, Respuestas
 
@@ -84,7 +85,9 @@ class _Calculo(BaseModel):
 def var_historico(
     exposicion_id: int,
     rango: Annotated[RangoFechas, Query()],
-    nivel: Annotated[Nivel, Query()] = 0.95,
+    serie: SerieDelRango,
+    config: Config,
+    nivel: Annotated[Nivel | None, Query(description="Nivel de confianza del VaR: mayor que 0,5 y menor que 1. Si no se da, el de la configuración (TRM_NIVEL_VAR).")] = None,
 ) -> RespuestaVaR:
     """VaR histórico de la exposición, en pesos.
 
@@ -93,7 +96,7 @@ def var_historico(
     rendimientos suficientes para el nivel pedido.
     """
     exposicion = _buscar(exposicion_id)
-    serie = servicio.serie_o_502(rango.desde, rango.hasta)
+    nivel = config.nivel_var if nivel is None else nivel
     observaciones = list(serie)
     try:
         calculo = _Calculo.model_validate({

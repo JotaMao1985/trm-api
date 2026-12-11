@@ -9,12 +9,24 @@ import requests
 URL_TRM = "https://www.datos.gov.co/resource/32sa-8pi3.json"
 
 
-def pedir_trm(desde: date, hasta: date, timeout: float = 10.0) -> list[dict]:
-    """Filas de la TRM vigentes algún día entre `desde` y `hasta`, tal como llegan (texto)."""
+def pedir_trm(
+    desde: date,
+    hasta: date,
+    timeout: float = 10.0,
+    url: str = URL_TRM,
+    token: str | None = None,
+    sesion: requests.Session | None = None,
+) -> list[dict]:
+    """Filas de la TRM vigentes algún día entre `desde` y `hasta`, tal como llegan (texto).
+
+    Desde el capítulo 8 la URL, el token de Socrata y la sesión HTTP llegan de la configuración.
+    """
     params = {
         "$where": f"vigenciahasta >= '{desde.isoformat()}' AND vigenciadesde <= '{hasta.isoformat()}'",
         "$order": "vigenciadesde",
     }
-    respuesta = requests.get(URL_TRM, params=params, headers={"Accept": "application/json"}, timeout=timeout)
+    cabeceras = {"Accept": "application/json"} | ({"X-App-Token": token} if token else {})
+    cliente = sesion if sesion is not None else requests
+    respuesta = cliente.get(url, params=params, headers=cabeceras, timeout=timeout)
     respuesta.raise_for_status()  # 4xx o 5xx: requests.HTTPError, nunca una lista vacía
     return respuesta.json()

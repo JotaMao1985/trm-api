@@ -48,7 +48,10 @@ def test_el_422_publicado_es_el_propio(esquema, ruta, metodo):
 
 
 def test_el_nivel_lleva_su_descripcion(esquema):
+    """Capítulo 8: el nivel es opcional; si no llega, vale el de la configuración."""
     nivel = next(p for p in esquema["paths"]["/exposiciones/{exposicion_id}/var"]["get"]["parameters"]
                  if p["name"] == "nivel")
-    assert nivel["schema"]["exclusiveMinimum"] == 0.5 and nivel["schema"]["exclusiveMaximum"] == 1
-    assert nivel["description"].startswith("Nivel de confianza del VaR")
+    numero, nulo = nivel["schema"]["anyOf"]
+    assert numero["exclusiveMinimum"] == 0.5 and numero["exclusiveMaximum"] == 1 and nulo == {"type": "null"}
+    assert not nivel["required"]
+    assert nivel["description"].startswith("Nivel de confianza del VaR") and "TRM_NIVEL_VAR" in nivel["description"]

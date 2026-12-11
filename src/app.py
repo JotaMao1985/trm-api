@@ -1,13 +1,16 @@
-"""trm-api organizado en routers (capítulo 6).
+"""trm-api organizado en routers (capítulo 6), con configuración y dependencias (capítulo 8).
 
 Se levanta desde la raíz del repositorio con:
     uvicorn app:app --app-dir src --reload
 
-Este archivo solo arma la aplicación: las rutas viven en routers/ y lo que comparten, en servicio.py.
+Este archivo solo arma la aplicación: las rutas viven en routers/, lo que reciben en dependencias.py y la
+configuración en config.py (variables TRM_ o .env).
 La documentación queda en /docs (Swagger UI), /redoc (Redoc) y /openapi.json (el esquema).
 """
 import logging
 import math
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -15,14 +18,24 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from dependencias import get_settings
 from modelos import Rechazo, Rechazos
 from routers import exposiciones, salud, trm
 
 bitacora = logging.getLogger("trm_api.rechazos")
 
+
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+    """Antes de atender: leer y validar la configuración. Si es inválida, el servicio no arranca."""
+    get_settings()
+    yield
+
+
 app = FastAPI(
+    lifespan=ciclo_de_vida,
     title="trm-api",
-    version="0.7.0",
+    version="0.8.0",
     description="La TRM peso-dólar de datos.gov.co (conjunto 32sa-8pi3, CC BY-SA 4.0) y el VaR histórico "
     "de posiciones en dólares.",
 )

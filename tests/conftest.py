@@ -1,7 +1,7 @@
-"""El cliente de pruebas, sin red (capítulo 6).
+"""El cliente de pruebas, sin red (capítulos 6 y 8).
 
-La fuente y el día de hoy se cambian en `servicio`, que es donde los routers los leen. Las exposiciones
-empiezan vacías en cada prueba.
+Desde el capítulo 8 la configuración, la fuente y el día de hoy son dependencias: las pruebas las cambian con
+app.dependency_overrides, sin tocar ningún módulo. Las exposiciones empiezan vacías en cada prueba.
 """
 import itertools
 import pathlib
@@ -11,7 +11,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app as modulo
-import servicio
+from config import Settings
+from dependencias import get_fuente, get_settings, hoy
 from fuentes import FuenteMuestra
 from routers import exposiciones
 
@@ -21,9 +22,19 @@ ENERO_A_NOVIEMBRE = DATOS / "trm_2026.json"
 
 
 @pytest.fixture
-def cliente(monkeypatch):
-    monkeypatch.setattr(servicio, "fuente", FuenteMuestra(NOVIEMBRE))
-    monkeypatch.setattr(servicio, "hoy", lambda: date(2026, 11, 30))
+def sustituir():
+    """Cambia una dependencia por otra en esta prueba; al terminar, todo vuelve a como estaba."""
+    def poner(dependencia, valor):
+        modulo.app.dependency_overrides[dependencia] = lambda: valor
+    yield poner
+    modulo.app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def cliente(monkeypatch, sustituir):
+    sustituir(get_settings, Settings(_env_file=None))  # las pruebas no leen el .env de quien las corre
+    sustituir(get_fuente, FuenteMuestra(NOVIEMBRE))
+    sustituir(hoy, date(2026, 11, 30))
     monkeypatch.setattr(exposiciones, "_exposiciones", {})
     monkeypatch.setattr(exposiciones, "_ids", itertools.count(1))
     return TestClient(modulo.app)

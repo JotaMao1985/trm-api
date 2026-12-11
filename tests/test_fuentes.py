@@ -17,13 +17,15 @@ def test_la_base_no_se_instancia():
 def test_datos_gov_delega_en_la_funcion_del_capitulo_2(monkeypatch):
     vistos = {}
 
-    def pedir_falso(desde, hasta, timeout):
-        vistos.update(desde=desde, hasta=hasta, timeout=timeout)
+    def pedir_falso(desde, hasta, timeout, url, token, sesion):
+        vistos.update(desde=desde, hasta=hasta, timeout=timeout, url=url, token=token, sesion=sesion)
         return []
 
     monkeypatch.setattr(fuentes.fuente, "pedir_trm", pedir_falso)
-    assert FuenteDatosGov(timeout=5).pedir(date(2026, 11, 1), date(2026, 11, 30)) == []
-    assert vistos == {"desde": date(2026, 11, 1), "hasta": date(2026, 11, 30), "timeout": 5}
+    assert FuenteDatosGov(url="https://ejemplo.test/trm.json", token="abc", timeout=5).pedir(
+        date(2026, 11, 1), date(2026, 11, 30)) == []
+    assert vistos == {"desde": date(2026, 11, 1), "hasta": date(2026, 11, 30), "timeout": 5,
+                      "url": "https://ejemplo.test/trm.json", "token": "abc", "sesion": None}
 
 
 def test_muestra_filtra_por_vigencia():
