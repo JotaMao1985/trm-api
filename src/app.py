@@ -18,6 +18,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from db.migraciones import falta_migrar
+from db.sesion import motor_para
 from dependencias import get_settings
 from modelos import Rechazo, Rechazos
 from routers import exposiciones, salud, trm
@@ -27,15 +29,19 @@ bitacora = logging.getLogger("trm_api.rechazos")
 
 @asynccontextmanager
 async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
-    """Antes de atender: leer y validar la configuración. Si es inválida, el servicio no arranca."""
-    get_settings()
+    """Antes de atender: leer y validar la configuración, y comprobar que la base esté migrada (capítulo 9).
+    Si algo falla, el servicio no arranca: mejor eso que un 500 en la primera petición."""
+    config = get_settings()
+    motivo = falta_migrar(motor_para(config.database_url))
+    if motivo:
+        raise RuntimeError(motivo)
     yield
 
 
 app = FastAPI(
     lifespan=ciclo_de_vida,
     title="trm-api",
-    version="0.8.0",
+    version="0.9.0",
     description="La TRM peso-dólar de datos.gov.co (conjunto 32sa-8pi3, CC BY-SA 4.0) y el VaR histórico "
     "de posiciones en dólares.",
 )

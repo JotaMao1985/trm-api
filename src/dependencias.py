@@ -1,4 +1,4 @@
-"""Lo que las rutas reciben en vez de crear (capítulo 8).
+"""Lo que las rutas reciben en vez de crear (capítulos 8 y 9).
 
 Cada función de aquí es una dependencia: una ruta la declara con Depends (a través de los alias Annotated de
 abajo) y FastAPI la llama antes que a la ruta. Dentro de una petición, cada dependencia se llama una sola vez
@@ -12,8 +12,11 @@ from typing import Annotated
 import pydantic
 import requests
 from fastapi import Depends, HTTPException, Query
+from sqlalchemy.orm import Session
 
 from config import Settings
+from db.cache import FuenteConCache
+from db.sesion import motor_para
 from fuentes import FuenteDatosGov, FuenteTRM, construir_serie
 from modelos import RangoFechas
 from serie import SerieTRM
@@ -38,7 +41,7 @@ def get_fuente(config: Config) -> Iterator[FuenteTRM]:
         sesion.close()
 
 
-Fuente = Annotated[FuenteTRM, Depends(get_fuente)]
+FuenteCruda = Annotated[FuenteTRM, Depends(get_fuente)]
 
 
 def hoy() -> date:
@@ -46,6 +49,23 @@ def hoy() -> date:
 
 
 Hoy = Annotated[date, Depends(hoy)]
+
+
+def get_db(config: Config) -> Iterator[Session]:
+    """Una sesión de la base por petición (capítulo 9): se abre antes de la ruta y se cierra cuando la petición termina."""
+    with Session(motor_para(config.database_url)) as sesion:
+        yield sesion
+
+
+BaseDeDatos = Annotated[Session, Depends(get_db)]
+
+
+def get_fuente_recordada(fuente: FuenteCruda, db: BaseDeDatos, dia: Hoy) -> FuenteTRM:
+    """La fuente con caché (capítulo 9): los rangos pasados que ya se pidieron salen de la base, sin red."""
+    return FuenteConCache(fuente, db, dia)
+
+
+Fuente = Annotated[FuenteTRM, Depends(get_fuente_recordada)]
 
 
 def serie_o_502(fuente: FuenteTRM, desde: date, hasta: date) -> SerieTRM:

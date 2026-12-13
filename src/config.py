@@ -6,7 +6,7 @@ ninguna, el valor por defecto. .env.example lista todas las variables, sin secre
 """
 from typing import Annotated
 
-from pydantic import Field, HttpUrl, SecretStr
+from pydantic import AliasChoices, Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from modelos import Nivel
@@ -29,3 +29,6 @@ class Settings(BaseSettings):
     # Referencia: en las 8401 observaciones de 1991-12-02 a 2026-12-08 (tests/datos/trm_historia.json) el mayor
     # salto fue 0,0593, el 2020-03-10. Un umbral redondo por encima no marca nada de esa historia.
     umbral_salto: Annotated[float, Field(gt=0)] = 0.10
+    # La base de datos (capítulo 9). Sin prefijo también vale DATABASE_URL, la variable que pone Render (capítulo 12)
+    # y la que pide el Taller del Corte II. Si la URL lleva contraseña (PostgreSQL), va en el .env, nunca en el código.
+    database_url: str = Field(default="sqlite:///trm.db", validation_alias=AliasChoices("TRM_DATABASE_URL", "DATABASE_URL"))

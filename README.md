@@ -46,6 +46,22 @@ entorno y el `.env` dicen cosas distintas, gana la variable de entorno. Con una 
 ejemplo `TRM_NIVEL_VAR=1.5`) el servicio no arranca. Las rutas reciben la configuración, la fuente y el día de
 hoy con `Depends` (`src/dependencias.py`), y las pruebas los cambian con `app.dependency_overrides`.
 
+Desde `cap-09` las exposiciones viven en una base de datos (SQLite en desarrollo, `trm.db`) y sobreviven a un
+reinicio. El esquema lo crean las migraciones de Alembic, y el servicio no arranca si la base no está en la última:
+
+```bash
+alembic upgrade head
+uvicorn app:app --app-dir src --reload
+```
+
+La URL sale de `TRM_DATABASE_URL` o de `DATABASE_URL` (la que pone Render). Cada VaR calculado queda en el
+historial (`GET /exposiciones/{id}/var/historial`), y la fuente no se vuelve a consultar por un rango pasado que
+ya se pidió: la tabla `observacion_trm` hace de caché. Para llenarla de una vez con la historia congelada:
+
+```bash
+PYTHONPATH=src python -m db.precarga tests/datos/trm_historia.json
+```
+
 ## Datos
 Superintendencia Financiera de Colombia, *Tasa de Cambio Representativa del Mercado- TRM*, Portal de Datos
 Abiertos de Colombia (datos.gov.co), conjunto `32sa-8pi3`. Licencia
