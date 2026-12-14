@@ -8,6 +8,8 @@ from sqlalchemy import func, select
 from db.precarga import OBSERVACIONES, precargar
 from dependencias import get_fuente
 
+pytestmark = pytest.mark.migraciones
+
 HISTORIA = json.loads((pathlib.Path(__file__).parent / "datos" / "trm_historia.json").read_text(encoding="utf-8"))
 
 

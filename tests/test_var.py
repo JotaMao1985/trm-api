@@ -25,7 +25,7 @@ def test_noviembre_al_90(cliente):
     r = cliente.get("/exposiciones/1/var", params={**NOVIEMBRE, "nivel": 0.9})
     assert r.status_code == 200
     assert r.json()["metodo"] == {"nombre": "historico", "nivel": 0.9, "n_rendimientos": 16}
-    assert r.json()["var_cop"] == pytest.approx(1386704.03)
+    assert r.json()["var_cop"] == pytest.approx(1386704.03, abs=0.005)  # al centavo, como lo redondea la ruta
 
 
 def test_var_con_enero_a_noviembre(cliente, sustituir):
@@ -39,7 +39,7 @@ def test_var_con_enero_a_noviembre(cliente, sustituir):
                                  "dias_por_rendimiento": {"1": 163, "2": 2, "3": 28, "4": 19, "5": 1}, "huecos": []}
     assert cuerpo["metodo"]["n_rendimientos"] == 213
     assert cuerpo["trm_cierre"] == {"valor": 3498.46, "desde": "2026-11-28", "hasta": "2026-11-30"}
-    assert cuerpo["var_cop"] == pytest.approx(5787846.92)
+    assert cuerpo["var_cop"] == pytest.approx(5787846.92, abs=0.005)
 
 
 def test_var_crece_con_el_nivel(cliente, sustituir):

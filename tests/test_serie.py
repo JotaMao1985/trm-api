@@ -1,10 +1,12 @@
 import math
 import pathlib
+import statistics
 from datetime import date
 
 import pytest
 
 from fuentes import FuenteMuestra, construir_serie
+from modelos import ObservacionTRM
 from serie import SerieTRM
 
 MUESTRA = pathlib.Path(__file__).parent / "datos" / "trm_2026_11.json"
@@ -36,6 +38,17 @@ def test_volatilidad(noviembre):
     assert all(x > 0 for x in v)
     with pytest.raises(ValueError):
         noviembre.volatilidad(1)
+
+
+def test_la_volatilidad_es_la_desviacion_muestral():
+    """Capítulo 10: tres valores, dos rendimientos y la desviación con n - 1, calculada aparte.
+    test_volatilidad solo mira la longitud y el signo: con la poblacional (n) también pasa."""
+    filas = [{"valor": v, "vigenciadesde": f"2026-11-0{d}T00:00:00.000", "vigenciahasta": f"2026-11-0{d}T00:00:00.000"}
+             for d, v in ((2, "4000"), (3, "4040"), (4, "3999.6"))]
+    serie = SerieTRM([ObservacionTRM.model_validate(f) for f in filas])
+    r = serie.rendimientos(logaritmicos=True)
+    assert serie.volatilidad(2) == [pytest.approx(statistics.stdev(r))]
+    assert serie.volatilidad(2) != [pytest.approx(statistics.pstdev(r))]
 
 
 def test_serie_vacia():

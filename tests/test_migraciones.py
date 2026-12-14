@@ -13,6 +13,8 @@ from sqlalchemy.exc import IntegrityError
 
 from db.tablas import Base, ExposicionFila
 
+pytestmark = pytest.mark.migraciones  # todas las pruebas de este archivo
+
 
 def test_upgrade_crea_las_tablas_de_los_modelos(base_migrada):
     with base_migrada.connect() as conexion:

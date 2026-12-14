@@ -7,14 +7,29 @@ Mercado (TRM)** peso-dólar.
 Cada etiqueta (`cap-01` … `cap-13`) es el estado del repositorio al terminar ese capítulo. En clase se sigue
 este repositorio; en el trabajo autónomo se aplica el mismo paso al proyecto integrador.
 
+## Desde cero
+
+En una máquina con Python 3.14 y git, sin nada más instalado (en Windows, `.venv\Scripts\activate`):
+
 ```bash
-git checkout cap-02
-python3.14 -m venv .venv && source .venv/bin/activate
+git clone <dirección del repositorio> trm-api
+cd trm-api
+git checkout cap-10
+python3.14 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest
 ```
 
-Las pruebas **no usan la red**.
+Las pruebas **no usan la red**: desde `cap-10`, una que lo intente falla. Para levantar el servicio sobre una base
+nueva:
+
+```bash
+alembic upgrade head
+uvicorn app:app --app-dir src
+```
+
+Para otra etiqueta, se cambia `cap-10` por la que se quiera; cada una trae su `requirements.txt`.
 
 Desde `cap-05` el repositorio es un servicio. Se levanta desde la raíz con:
 
@@ -61,6 +76,21 @@ ya se pidió: la tabla `observacion_trm` hace de caché. Para llenarla de una ve
 ```bash
 PYTHONPATH=src python -m db.precarga tests/datos/trm_historia.json
 ```
+
+Desde `cap-10` las pruebas se ordenan y se ponen a prueba. `pyproject.toml` las configura (`strict`: un
+marcador sin declarar o una `xfail` que pasa ponen la suite en rojo); `conftest.py` reúne lo compartido, una fuente
+que anota los rangos que se le piden y la guarda que impide salir a la red. Hay pruebas de propiedad con Hypothesis
+(`test_propiedades.py`) y una que compara lo instalado con `requirements.txt` (`test_entorno.py`). Para ver qué
+líneas y ramas ejecutan las pruebas, y para saber si detectarían un error:
+
+```bash
+python -m pytest --cov=src --cov-branch --cov-report=term-missing
+python scripts/mutantes.py
+```
+
+La primera mide la cobertura; la segunda cambia una línea a la vez, como lo haría un error, y dice qué prueba lo
+detecta. Las seis pruebas sobre una base migrada llevan el marcador `migraciones`: `python -m pytest -m "not
+migraciones"` las deja fuera.
 
 ## Datos
 Superintendencia Financiera de Colombia, *Tasa de Cambio Representativa del Mercado- TRM*, Portal de Datos

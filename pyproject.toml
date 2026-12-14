@@ -1,2 +1,9 @@
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+testpaths = ["tests"]
+# strict: un marcador sin declarar es un error, y una xfail que pasa pone la suite en rojo (pytest 9)
+strict = true
+addopts = ["-ra"]
+markers = [
+    "migraciones: pruebas sobre una base migrada con Alembic en un archivo temporal",
+]

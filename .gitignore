@@ -3,6 +3,10 @@
 __pycache__/
 .pytest_cache/
 .mypy_cache/
+# lo que dejan la cobertura y Hypothesis (capítulo 10)
+.coverage
+htmlcov/
+.hypothesis/
 # datos/ guarda descargas locales; la muestra congelada de las pruebas sí se versiona
 datos/
 !tests/datos/

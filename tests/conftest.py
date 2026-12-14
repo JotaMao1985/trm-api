@@ -1,10 +1,12 @@
-"""El cliente de pruebas, sin red (capítulos 6, 8 y 9).
+"""Lo que comparten las pruebas (capítulos 6, 8, 9 y 10).
 
 Desde el capítulo 8 la configuración, la fuente y el día de hoy son dependencias: las pruebas las cambian con
 app.dependency_overrides, sin tocar ningún módulo. Desde el capítulo 9 la base también: cada prueba tiene la suya,
-vacía y en memoria, y las pruebas de las migraciones usan una en archivo, creada por Alembic.
+vacía y en memoria, y las pruebas de las migraciones usan una en archivo, creada por Alembic. Desde el capítulo 10,
+una fuente que anota lo que se le pide, y ninguna prueba puede salir a la red.
 """
 import pathlib
+import socket
 from datetime import date
 
 import pytest
@@ -26,6 +28,39 @@ RAIZ = pathlib.Path(__file__).parent.parent
 DATOS = pathlib.Path(__file__).parent / "datos"
 NOVIEMBRE = DATOS / "trm_2026_11.json"
 ENERO_A_NOVIEMBRE = DATOS / "trm_2026.json"
+LOCALES = {"127.0.0.1", "::1", "localhost"}
+
+
+@pytest.fixture(autouse=True)
+def sin_red(monkeypatch):
+    """En todas las pruebas, sin pedirla: buscar o abrir una conexión fuera de la máquina es un error.
+    TestClient no usa la red (llama a la app en el mismo proceso), así que esto solo atrapa los descuidos."""
+    buscar, conectar = socket.getaddrinfo, socket.socket.connect
+
+    def buscar_solo_local(host, *args, **kwargs):
+        if host not in LOCALES:
+            raise RuntimeError(f"una prueba intentó salir a la red: {host}")
+        return buscar(host, *args, **kwargs)
+
+    def conectar_solo_local(self, direccion, *args, **kwargs):
+        if isinstance(direccion, tuple) and direccion[0] not in LOCALES:
+            raise RuntimeError(f"una prueba intentó salir a la red: {direccion[0]}")
+        return conectar(self, direccion, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", buscar_solo_local)
+    monkeypatch.setattr(socket.socket, "connect", conectar_solo_local)
+
+
+class FuenteContada(FuenteMuestra):
+    """La muestra de noviembre, anotando cada rango que se le pide."""
+
+    def __init__(self, ruta):
+        super().__init__(ruta)
+        self.pedidos: list[tuple[date, date]] = []
+
+    def pedir(self, desde, hasta):
+        self.pedidos.append((desde, hasta))
+        return super().pedir(desde, hasta)
 
 
 @pytest.fixture
@@ -59,6 +94,14 @@ def cliente(sustituir, motor_de_prueba):
 
     modulo.app.dependency_overrides[get_db] = db_de_prueba
     return TestClient(modulo.app)  # sin «with»: no corre el lifespan, que exigiría una base migrada
+
+
+@pytest.fixture
+def fuente_contada(cliente, sustituir):
+    """Pide «cliente» para crearse después: si no, cliente volvería a poner la muestra sin contar."""
+    fuente = FuenteContada(NOVIEMBRE)
+    sustituir(get_fuente, fuente)
+    return fuente
 
 
 @pytest.fixture

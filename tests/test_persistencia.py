@@ -1,32 +1,19 @@
 """Lo que el capítulo 9 promete: las exposiciones sobreviven a un reinicio, cada VaR queda en el histórico y la
 fuente no se vuelve a consultar por un rango pasado que ya se pidió."""
-import pathlib
 from datetime import date
 
+import pytest
 from fastapi.testclient import TestClient
 
 import app as modulo
 from db.sesion import motor_para
-from dependencias import get_fuente, get_settings, hoy
-from fuentes import FuenteMuestra
+from dependencias import get_settings, hoy
 
-NOVIEMBRE = pathlib.Path(__file__).parent / "datos" / "trm_2026_11.json"
 EXPORTACION = {"nombre": "exportación de café", "monto_usd": 120000}
 RANGO = {"desde": "2026-11-01", "hasta": "2026-11-20"}
 
 
-class FuenteContada(FuenteMuestra):
-    """La muestra de noviembre, contando cuántas veces se le pide algo."""
-
-    def __init__(self, ruta):
-        super().__init__(ruta)
-        self.pedidos = 0
-
-    def pedir(self, desde, hasta):
-        self.pedidos += 1
-        return super().pedir(desde, hasta)
-
-
+@pytest.mark.migraciones
 def test_las_exposiciones_sobreviven_a_un_reinicio(base_migrada):
     """Dos arranques completos (con lifespan) sobre la misma base en archivo, como dos procesos seguidos.
     base_migrada ya puso DATABASE_URL; el lifespan lee get_settings() directamente, así que se vacía su caché."""
@@ -61,19 +48,32 @@ def test_borrar_la_exposicion_borra_su_historial(cliente):
     assert cliente.get("/exposiciones/1/var/historial").status_code == 404
 
 
-def test_un_rango_pasado_no_se_vuelve_a_pedir(cliente, sustituir):
-    fuente = FuenteContada(NOVIEMBRE)
-    sustituir(get_fuente, fuente)
+def test_un_rango_pasado_no_se_vuelve_a_pedir(cliente, fuente_contada):
     primera = cliente.get("/trm", params=RANGO).json()
     segunda = cliente.get("/trm", params=RANGO).json()
-    assert fuente.pedidos == 1
+    assert fuente_contada.pedidos == [(date(2026, 11, 1), date(2026, 11, 20))]
     assert segunda == primera
 
 
-def test_un_rango_que_llega_a_hoy_si_se_vuelve_a_pedir(cliente, sustituir):
-    fuente = FuenteContada(NOVIEMBRE)
-    sustituir(get_fuente, fuente)
+def test_un_rango_que_llega_a_hoy_si_se_vuelve_a_pedir(cliente, fuente_contada, sustituir):
     sustituir(hoy, date(2026, 11, 20))
     cliente.get("/trm", params=RANGO)
     cliente.get("/trm", params=RANGO)
-    assert fuente.pedidos == 2  # la TRM de hoy todavía puede cambiar: no se guarda
+    assert len(fuente_contada.pedidos) == 2  # la TRM de hoy todavía puede cambiar: no se guarda
+
+
+def test_lo_que_llego_a_hoy_se_vuelve_a_pedir_al_dia_siguiente(cliente, fuente_contada, sustituir):
+    """Capítulo 10: mata al mutante que guarda también los rangos que llegan a hoy."""
+    sustituir(hoy, date(2026, 11, 20))
+    cliente.get("/trm", params=RANGO)
+    sustituir(hoy, date(2026, 11, 21))  # al otro día la TRM del 20 ya es definitiva, pero no se guardó
+    cliente.get("/trm", params=RANGO)
+    assert len(fuente_contada.pedidos) == 2
+
+
+def test_un_rango_que_solo_se_solapa_no_sale_de_la_cache(cliente, fuente_contada):
+    """Capítulo 10: mata al mutante que da por cubierto un rango que solo se solapa con uno guardado."""
+    cliente.get("/trm", params={"desde": "2026-11-01", "hasta": "2026-11-10"})
+    r = cliente.get("/trm", params={"desde": "2026-11-05", "hasta": "2026-11-20"})
+    assert len(fuente_contada.pedidos) == 2
+    assert r.json()[-1]["hasta"] >= "2026-11-20"
