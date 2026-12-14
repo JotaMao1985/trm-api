@@ -13,9 +13,8 @@ from sqlalchemy.exc import IntegrityError
 
 from db.tablas import Base, ExposicionFila
 
-pytestmark = pytest.mark.migraciones  # todas las pruebas de este archivo
 
-
+@pytest.mark.migraciones
 def test_upgrade_crea_las_tablas_de_los_modelos(base_migrada):
     with base_migrada.connect() as conexion:
         diferencias = compare_metadata(MigrationContext.configure(conexion), Base.metadata)
@@ -23,12 +22,14 @@ def test_upgrade_crea_las_tablas_de_los_modelos(base_migrada):
     assert set(inspect(base_migrada).get_table_names()) == {"alembic_version", *Base.metadata.tables}
 
 
+@pytest.mark.migraciones
 def test_downgrade_deshace_todo(base_migrada):
     """Cada migración sabe deshacerse: de la última revisión a la base vacía, sin dejar tablas."""
     command.downgrade(ConfigAlembic("alembic.ini"), "base")  # base_migrada ya está en la raíz del repositorio
     assert inspect(base_migrada).get_table_names() == ["alembic_version"]
 
 
+@pytest.mark.migraciones
 def test_la_base_rechaza_un_monto_no_positivo(base_migrada):
     """compare_metadata no compara las CHECK: esta prueba sí, sobre la base que creó Alembic."""
     with pytest.raises(IntegrityError, match="monto_positivo"):

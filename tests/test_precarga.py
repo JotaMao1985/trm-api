@@ -8,7 +8,6 @@ from sqlalchemy import func, select
 from db.precarga import OBSERVACIONES, precargar
 from dependencias import get_fuente
 
-pytestmark = pytest.mark.migraciones
 
 HISTORIA = json.loads((pathlib.Path(__file__).parent / "datos" / "trm_historia.json").read_text(encoding="utf-8"))
 
@@ -18,12 +17,14 @@ class FuenteQueNoDebeUsarse:
         raise AssertionError("la caché debió responder sin pedirle a la fuente")
 
 
+@pytest.mark.migraciones
 def test_precarga_la_historia_entera(base_migrada):
     with base_migrada.begin() as conexion:
         assert precargar(conexion, HISTORIA) == 8401
         assert conexion.scalar(select(func.count()).select_from(OBSERVACIONES)) == 8401
 
 
+@pytest.mark.migraciones
 def test_no_precarga_sobre_una_cache_con_datos(base_migrada):
     with base_migrada.begin() as conexion:
         precargar(conexion, HISTORIA[:10])
