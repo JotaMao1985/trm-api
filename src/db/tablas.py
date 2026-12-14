@@ -17,13 +17,18 @@ class ExposicionFila(Base):
     """Una exposición guardada: lo que en los capítulos 6 a 8 vivía en un diccionario."""
 
     __tablename__ = "exposicion"
-    # Sin AUTOINCREMENT, SQLite le da a una fila nueva el id más alto + 1: si se borra la última, su id se reusa,
-    # y el capítulo 6 prometió que no. PostgreSQL no reusa ids; en SQLite hay que pedirlo.
-    __table_args__ = {"sqlite_autoincrement": True}
+    __table_args__ = (
+        # La regla de ExposicionNueva (monto_usd > 0), también en la base. En __table_args__ y con nombre:
+        # así --autogenerate la escribe al crear la tabla; dentro de mapped_column no la habría visto.
+        CheckConstraint("monto_usd > 0", name="monto_positivo"),
+        # Sin AUTOINCREMENT, SQLite le da a una fila nueva el id más alto + 1: si se borra la última, su id se reusa,
+        # y el capítulo 6 prometió que no. PostgreSQL no reusa ids; en SQLite hay que pedirlo.
+        {"sqlite_autoincrement": True},
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     nombre: Mapped[str] = mapped_column(String(80), unique=True)
-    monto_usd: Mapped[float] = mapped_column(Float, CheckConstraint("monto_usd > 0", name="monto_positivo"))
+    monto_usd: Mapped[float] = mapped_column(Float)
 
     # Uno a muchos: una exposición, sus cálculos de VaR. Al borrar la exposición se borran sus cálculos.
     calculos: Mapped[list["CalculoVaR"]] = relationship(

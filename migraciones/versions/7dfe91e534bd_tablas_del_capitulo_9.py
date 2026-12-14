@@ -25,7 +25,7 @@ def upgrade() -> None:
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('nombre', sa.String(length=80), nullable=False),
     sa.Column('monto_usd', sa.Float(), nullable=False),
-    # autogenerate no escribe las restricciones CHECK: esta va a mano (la tiene el modelo, db/tablas.py).
+    # La CHECK sale de __table_args__ (db/tablas.py). Si estuviera dentro de mapped_column, autogenerate no la escribiría.
     sa.CheckConstraint('monto_usd > 0', name='monto_positivo'),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('nombre'),
