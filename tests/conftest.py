@@ -3,13 +3,14 @@
 Desde el capítulo 8 la configuración, la fuente y el día de hoy son dependencias: las pruebas las cambian con
 app.dependency_overrides, sin tocar ningún módulo. Desde el capítulo 9 la base también: cada prueba tiene la suya,
 vacía y en memoria, y las pruebas de las migraciones usan una en archivo, creada por Alembic. Desde el capítulo 10,
-una fuente que anota lo que se le pide, y ninguna prueba puede salir a la red.
+una fuente que anota lo que se le pide, otra que siempre falla, y ninguna prueba puede salir a la red.
 """
 import pathlib
 import socket
 from datetime import date
 
 import pytest
+import requests
 from alembic import command
 from alembic.config import Config as ConfigAlembic
 from fastapi.testclient import TestClient
@@ -22,7 +23,7 @@ from config import Settings
 from db.sesion import crear_motor
 from db.tablas import Base
 from dependencias import get_db, get_fuente, get_settings, hoy
-from fuentes import FuenteMuestra
+from fuentes import FuenteMuestra, FuenteTRM
 
 RAIZ = pathlib.Path(__file__).parent.parent
 DATOS = pathlib.Path(__file__).parent / "datos"
@@ -102,6 +103,19 @@ def fuente_contada(cliente, sustituir):
     fuente = FuenteContada(NOVIEMBRE)
     sustituir(get_fuente, fuente)
     return fuente
+
+
+class FuenteCaida(FuenteTRM):
+    """La fuente cuando datos.gov.co no responde."""
+
+    def pedir(self, desde, hasta):
+        raise requests.ConnectionError("sin red")
+
+
+@pytest.fixture
+def fuente_caida(cliente, sustituir):
+    """Como fuente_contada: se crea después de cliente para que su sustitución sea la que queda."""
+    sustituir(get_fuente, FuenteCaida())
 
 
 @pytest.fixture
