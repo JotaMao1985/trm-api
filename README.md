@@ -84,7 +84,7 @@ alembic upgrade head
 uvicorn app:app --app-dir src --reload
 ```
 
-La URL sale de `TRM_DATABASE_URL` o de `DATABASE_URL` (la que pone Render). Cada VaR calculado queda en el
+La URL sale de `TRM_DATABASE_URL` o de `DATABASE_URL`. Cada VaR calculado queda en el
 historial (`GET /exposiciones/{id}/var/historial`), y la fuente no se vuelve a consultar por un rango pasado que
 ya se pidió: la tabla `observacion_trm` hace de caché. Para llenarla de una vez con la historia congelada:
 
