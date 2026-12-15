@@ -1,15 +1,11 @@
+# Lo que el servicio necesita para funcionar. Las herramientas están en requirements-dev.txt, y las versiones de
+# todo lo demás (lo que estos paquetes arrastran), en requirements.lock, que se genera a partir de este archivo.
 requests==2.34.2
 pydantic==2.14.4
 pydantic-settings==2.16.4
 numpy==2.5.5
 fastapi==0.165.2
 uvicorn==0.56.0
-pytest==9.2.0
-httpx2==2.18.1
-hypothesis==6.173.3
-pytest-cov==7.1.0
-coverage==7.18.0
-mypy==2.4.1
-types-requests==2.33.0.20261030
 sqlalchemy==2.1.10
 alembic==1.20.1
+tzdata==2026.6

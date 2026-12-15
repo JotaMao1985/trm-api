@@ -14,10 +14,10 @@ En una máquina con Python 3.14 y git, sin nada más instalado (en Windows, `.ve
 ```bash
 git clone <dirección del repositorio> trm-api
 cd trm-api
-git checkout cap-10
+git checkout cap-11
 python3.14 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python -m pytest
 ```
 
@@ -29,7 +29,22 @@ alembic upgrade head
 uvicorn app:app --app-dir src
 ```
 
-Para otra etiqueta, se cambia `cap-10` por la que se quiera; cada una trae su `requirements.txt`.
+Para otra etiqueta, se cambia `cap-11` por la que se quiera; cada una trae su `requirements.txt`. Hasta `cap-10` ese
+archivo incluye también las herramientas, y no hay `requirements-dev.txt`.
+
+### Con Docker
+
+En una máquina con Docker y git, sin Python (desde `cap-11`):
+
+```bash
+docker build --target pruebas -t trm-api:pruebas .
+docker run --rm trm-api:pruebas
+docker build -t trm-api:cap-11 .
+docker run -d --name trm -p 127.0.0.1:8000:8000 -v trm-datos:/datos trm-api:cap-11
+```
+
+Las dos primeras corren la suite dentro de la imagen; las otras construyen la del servicio y lo levantan con sus datos
+en un volumen. `docker compose up --build` hace lo mismo que estas dos, con lo que dice `compose.yaml`.
 
 Desde `cap-05` el repositorio es un servicio. Se levanta desde la raíz con:
 
@@ -91,6 +106,23 @@ python scripts/mutantes.py
 La primera mide la cobertura; la segunda cambia una línea a la vez, como lo haría un error, y dice qué prueba lo
 detecta. Las seis pruebas sobre una base migrada llevan el marcador `migraciones`: `python -m pytest -m "not
 migraciones"` las deja fuera.
+
+Desde `cap-11` el servicio va en una imagen. El `Dockerfile` tiene tres etapas sobre la misma base, fijada por su
+digest: `constructor` (el entorno virtual), `pruebas` (las herramientas y la suite) y `servicio` (la que se entrega: sin
+herramientas y con un usuario sin privilegios). El contenedor migra la base al arrancar y la guarda en `/datos`. Las
+dependencias quedan en tres archivos:
+
+- `requirements.txt`: lo que el servicio necesita, escrito a mano;
+- `requirements-dev.txt`: lo anterior y las herramientas;
+- `requirements.lock`: cada paquete que termina instalado, con sus hashes. Es lo que instala la imagen, y se regenera con
+  `uv pip compile --python-version 3.14 --universal --generate-hashes requirements.txt -o requirements.lock`.
+
+El día de hoy es el de Colombia, no el del servidor (`hoy()`, en `src/dependencias.py`): un contenedor vive en UTC. Para
+comprobar que dos servicios responden igual, los dos con la base vacía:
+
+```bash
+python scripts/comparar.py http://127.0.0.1:8001 http://127.0.0.1:8000
+```
 
 ## Datos
 Superintendencia Financiera de Colombia, *Tasa de Cambio Representativa del Mercado- TRM*, Portal de Datos

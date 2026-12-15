@@ -1,13 +1,14 @@
-"""Lo que las rutas reciben en vez de crear (capítulos 8 y 9).
+"""Lo que las rutas reciben en vez de crear (capítulos 8, 9 y 11).
 
 Cada función de aquí es una dependencia: una ruta la declara con Depends (a través de los alias Annotated de
 abajo) y FastAPI la llama antes que a la ruta. Dentro de una petición, cada dependencia se llama una sola vez
 aunque la pidan varias. En las pruebas se cambian con app.dependency_overrides (tests/conftest.py).
 """
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, datetime
 from functools import lru_cache
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 import pydantic
 import requests
@@ -44,8 +45,13 @@ def get_fuente(config: Config) -> Iterator[FuenteTRM]:
 FuenteCruda = Annotated[FuenteTRM, Depends(get_fuente)]
 
 
+COLOMBIA = ZoneInfo("America/Bogota")
+
+
 def hoy() -> date:
-    return date.today()
+    """El día que corre en Colombia, que es el de la TRM (capítulo 11). date.today() daría el del servidor: en un
+    contenedor, que vive en UTC, ya es mañana desde las 7 p. m. de Colombia."""
+    return datetime.now(COLOMBIA).date()
 
 
 Hoy = Annotated[date, Depends(hoy)]

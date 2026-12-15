@@ -74,4 +74,5 @@ def test_env_example_arranca_con_los_valores_por_defecto(sin_entorno):
     """B1 del Taller del Corte II: copiar .env.example a .env deja un servicio que arranca."""
     import pathlib
     ejemplo = pathlib.Path(__file__).parents[1] / ".env.example"
+    assert ejemplo.exists()  # si falta, Settings no se queja y la comparación pasaría sin comparar nada (capítulo 11)
     assert Settings(_env_file=ejemplo) == Settings(_env_file=None)

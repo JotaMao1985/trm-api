@@ -1,0 +1,13 @@
+# Todo fuera, salvo lo que alguna etapa necesita: lo que se olvida nombrar no entra (.env, *.db, .venv, .git).
+*
+!requirements.txt
+!requirements-dev.txt
+!requirements.lock
+!pyproject.toml
+!alembic.ini
+!.env.example
+!migraciones
+!src
+!tests
+**/__pycache__
+**/*.db

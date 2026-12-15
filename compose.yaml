@@ -1,0 +1,9 @@
+# El mismo docker build y docker run, escritos: docker compose up --build
+services:
+  api:
+    build: .
+    image: trm-api:cap-11
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["datos:/datos"]
+volumes:
+  datos:
