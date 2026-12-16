@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: trm
+          POSTGRES_PASSWORD: prueba  # de una base que vive lo que dura el trabajo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U trm" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Tipos
+        run: python -m mypy src
+      - name: La suite, con SQLite
+        run: python -m pytest --cov=src --cov-branch
+      - name: Las migraciones, en PostgreSQL
+        env:
+          URL_PRUEBAS: postgresql://trm:prueba@localhost:5432/trm
+        run: python -m pytest -m migraciones --cov=src --cov-branch --cov-append --cov-fail-under=95
+  imagen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: La suite, dentro de la imagen
+        run: |
+          docker build --target pruebas -t trm-api:pruebas .
+          docker run --rm trm-api:pruebas
+      - name: La imagen que se entrega, arriba y con salud
+        run: |
+          docker build -t trm-api:ci .
+          docker run -d --name trm -e PORT=10000 -p 10000:10000 trm-api:ci
+          curl --silent --show-error --fail --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:10000/health
+      - name: El registro, si algo falló
+        if: failure()
+        run: docker logs trm

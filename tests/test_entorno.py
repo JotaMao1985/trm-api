@@ -14,8 +14,10 @@ RAIZ = pathlib.Path(__file__).parent.parent
 
 
 def fijados(archivo: str) -> dict[str, str]:
-    """Las líneas paquete==versión de un archivo de requisitos; el resto (comentarios, -r, hashes) no cuenta."""
-    return dict(re.findall(r"^([A-Za-z0-9_.-]+)==([^\s;]+)", (RAIZ / archivo).read_text(encoding="utf-8"), re.MULTILINE))
+    """Las líneas paquete==versión de un archivo de requisitos; el resto (comentarios, -r, hashes) no cuenta.
+    De «psycopg[binary]==3.3.10» queda psycopg: el extra elige qué más se instala, no la versión."""
+    linea = r"^([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==([^\s;]+)"
+    return dict(re.findall(linea, (RAIZ / archivo).read_text(encoding="utf-8"), re.MULTILINE))
 
 
 SERVICIO, HERRAMIENTAS = fijados("requirements.txt"), fijados("requirements-dev.txt")

@@ -4,7 +4,7 @@ Cada campo se lee de una variable de entorno con el prefijo TRM_ (TRM_NIVEL_VAR,
 .env del directorio desde el que se lanza el servicio. Si están las dos, gana la variable de entorno; si no está
 ninguna, el valor por defecto. .env.example lista todas las variables, sin secretos.
 """
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AliasChoices, Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -32,3 +32,5 @@ class Settings(BaseSettings):
     # La base de datos (capítulo 9). Sin prefijo también vale DATABASE_URL, el nombre corriente para esta variable
     # y el que pide el Taller del Corte II. Si la URL lleva contraseña (PostgreSQL), va en el .env, nunca en el código.
     database_url: str = Field(default="sqlite:///trm.db", validation_alias=AliasChoices("TRM_DATABASE_URL", "DATABASE_URL"))
+    # Desde qué nivel se escribe el registro (capítulo 12). Con Literal, un nivel mal escrito no deja arrancar.
+    nivel_log: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"

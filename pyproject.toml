@@ -5,5 +5,5 @@ testpaths = ["tests"]
 strict = true
 addopts = ["-ra"]
 markers = [
-    "migraciones: pruebas sobre una base migrada con Alembic en un archivo temporal",
+    "migraciones: pruebas sobre una base migrada con Alembic (un archivo de SQLite, o la de URL_PRUEBAS)",
 ]

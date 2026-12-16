@@ -1,0 +1,23 @@
+# Lo que Render crea y cómo lo configura (capítulo 12). Sin secretos: este archivo se sube a git.
+services:
+  - type: web
+    name: trm-api
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass  # espera a que la CI termine bien
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trm-db
+          property: connectionString
+      - key: WEB_CONCURRENCY  # uvicorn la lee: cuántos procesos atienden
+        value: "1"
+databases:
+  - name: trm-db
+    plan: free  # vence a los 30 días de creada
+    region: virginia  # la misma del servicio: así se hablan por la red interna
+    postgresMajorVersion: "16"
+    ipAllowList: []  # nadie entra desde fuera de Render

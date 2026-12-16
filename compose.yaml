@@ -2,7 +2,7 @@
 services:
   api:
     build: .
-    image: trm-api:cap-11
+    image: trm-api:cap-12
     ports: ["127.0.0.1:8000:8000"]
     volumes: ["datos:/datos"]
 volumes:

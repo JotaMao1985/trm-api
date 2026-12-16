@@ -12,9 +12,9 @@ este repositorio; en el trabajo autónomo se aplica el mismo paso al proyecto in
 En una máquina con Python 3.14 y git, sin nada más instalado (en Windows, `.venv\Scripts\activate`):
 
 ```bash
-git clone <dirección del repositorio> trm-api
+git clone https://github.com/JotaMao1985/trm-api.git
 cd trm-api
-git checkout cap-11
+git checkout cap-12
 python3.14 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
@@ -29,7 +29,7 @@ alembic upgrade head
 uvicorn app:app --app-dir src
 ```
 
-Para otra etiqueta, se cambia `cap-11` por la que se quiera; cada una trae su `requirements.txt`. Hasta `cap-10` ese
+Para otra etiqueta, se cambia `cap-12` por la que se quiera; cada una trae su `requirements.txt`. Hasta `cap-10` ese
 archivo incluye también las herramientas, y no hay `requirements-dev.txt`.
 
 ### Con Docker
@@ -39,8 +39,8 @@ En una máquina con Docker y git, sin Python (desde `cap-11`):
 ```bash
 docker build --target pruebas -t trm-api:pruebas .
 docker run --rm trm-api:pruebas
-docker build -t trm-api:cap-11 .
-docker run -d --name trm -p 127.0.0.1:8000:8000 -v trm-datos:/datos trm-api:cap-11
+docker build -t trm-api:cap-12 .
+docker run -d --name trm -p 127.0.0.1:8000:8000 -v trm-datos:/datos trm-api:cap-12
 ```
 
 Las dos primeras corren la suite dentro de la imagen; las otras construyen la del servicio y lo levantan con sus datos
@@ -122,6 +122,19 @@ comprobar que dos servicios responden igual, los dos con la base vacía:
 
 ```bash
 python scripts/comparar.py http://127.0.0.1:8001 http://127.0.0.1:8000
+```
+
+Desde `cap-12` cada push corre la CI (`.github/workflows/ci.yml`) en una máquina limpia: los tipos, la suite con SQLite,
+las migraciones en PostgreSQL y la suite dentro de la imagen. `render.yaml` describe lo que Render crea: el servicio,
+desde el mismo `Dockerfile`, y una base PostgreSQL gratuita, que vence a los 30 días. Render publica solo cuando la CI
+termina bien. Para desplegar una copia: en Render, New > Blueprint, y elegir el repositorio.
+
+El servicio escribe una línea por evento, en UTC, a la salida estándar (`src/registros.py`); `TRM_NIVEL_LOG` dice desde
+qué nivel. `GET /` dice de dónde salen los datos y con qué licencia. Para correr las migraciones contra un PostgreSQL
+local, como la CI (la base queda vacía al terminar):
+
+```bash
+URL_PRUEBAS=postgresql://trm:prueba@localhost:5432/trm python -m pytest -m migraciones
 ```
 
 ## Datos

@@ -22,6 +22,7 @@ from db.migraciones import falta_migrar
 from db.sesion import motor_para
 from dependencias import get_settings
 from modelos import Rechazo, Rechazos
+from registros import configurar
 from routers import exposiciones, salud, trm
 
 bitacora = logging.getLogger("trm_api.rechazos")
@@ -32,6 +33,7 @@ async def ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
     """Antes de atender: leer y validar la configuración, y comprobar que la base esté migrada (capítulo 9).
     Si algo falla, el servicio no arranca: mejor eso que un 500 en la primera petición."""
     config = get_settings()
+    configurar(config.nivel_log)
     motivo = falta_migrar(motor_para(config.database_url))
     if motivo:
         raise RuntimeError(motivo)

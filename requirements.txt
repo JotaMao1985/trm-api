@@ -8,4 +8,5 @@ fastapi==0.165.2
 uvicorn==0.56.0
 sqlalchemy==2.1.10
 alembic==1.20.1
+psycopg[binary]==3.3.10  # el driver de PostgreSQL; con [binary] trae la librería libpq
 tzdata==2026.6

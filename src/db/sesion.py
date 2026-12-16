@@ -17,4 +17,5 @@ def crear_motor(url: str, **opciones) -> Engine:
 @lru_cache
 def motor_para(url: str) -> Engine:
     """El motor de la URL, creado la primera vez que se pide y reusado después: guarda el pool de conexiones."""
-    return crear_motor(url)
+    # pool_pre_ping (capítulo 12): una base aparte puede cortar una conexión guardada; se comprueba antes de usarla
+    return crear_motor(url, pool_pre_ping=True)

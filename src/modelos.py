@@ -157,3 +157,16 @@ class Rechazos(BaseModel):
     """El cuerpo de todo 422 de trm-api."""
 
     rechazos: list[Rechazo]
+
+
+class Portada(BaseModel):
+    """Lo que devuelve GET /: el servicio y la atribución que pide la licencia CC BY-SA de los datos."""
+
+    servicio: str
+    documentacion: str
+    datos: str
+    publica: str
+    fuente: str
+    licencia: str
+    licencia_url: str
+    cambios: str

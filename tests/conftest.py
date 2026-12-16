@@ -5,6 +5,8 @@ app.dependency_overrides, sin tocar ningún módulo. Desde el capítulo 9 la bas
 vacía y en memoria, y las pruebas de las migraciones usan una en archivo, creada por Alembic. Desde el capítulo 10,
 una fuente que anota lo que se le pide, otra que siempre falla, y ninguna prueba puede salir a la red.
 """
+import logging
+import os
 import pathlib
 import socket
 from datetime import date
@@ -14,7 +16,7 @@ import requests
 from alembic import command
 from alembic.config import Config as ConfigAlembic
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, make_url
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -50,6 +52,19 @@ def sin_red(monkeypatch):
 
     monkeypatch.setattr(socket, "getaddrinfo", buscar_solo_local)
     monkeypatch.setattr(socket.socket, "connect", conectar_solo_local)
+
+
+@pytest.fixture(autouse=True)
+def registro_intacto():
+    """El arranque configura el registro de todo el proceso (capítulo 12), y pytest cambia la salida estándar en cada
+    prueba: sin esto, la siguiente escribiría en una salida que ya se cerró."""
+    raiz, acceso, alembic = (logging.getLogger(n) for n in (None, "uvicorn.access", "alembic"))
+    antes = raiz.level, raiz.handlers[:], acceso.filters[:], alembic.level
+    yield
+    raiz.setLevel(antes[0])
+    raiz.handlers[:] = [m for m in raiz.handlers if m in antes[1] or type(m).__name__ == "LogCaptureHandler"]
+    acceso.filters[:] = antes[2]
+    alembic.setLevel(antes[3])
 
 
 class FuenteContada(FuenteMuestra):
@@ -120,11 +135,16 @@ def fuente_caida(cliente, sustituir):
 
 @pytest.fixture
 def base_migrada(tmp_path, monkeypatch):
-    """Una base vacía en un archivo temporal, llevada a la última revisión con DATABASE_URL, como en Render."""
-    url = f"sqlite:///{tmp_path / 'migrada.db'}"
+    """Una base vacía llevada a la última revisión con DATABASE_URL, como en Render. Es un archivo temporal de SQLite,
+    o la base de URL_PRUEBAS: la CI pone ahí un PostgreSQL (capítulo 12). Al terminar se deshace todo, así que esa
+    base tiene que ser local: con la de producción, borraría las tablas."""
+    url = os.environ.get("URL_PRUEBAS") or f"sqlite:///{tmp_path / 'migrada.db'}"
+    if make_url(url).host not in (None, *LOCALES):
+        pytest.fail("URL_PRUEBAS tiene que ser una base local: estas pruebas borran las tablas")
     monkeypatch.setenv("DATABASE_URL", url)  # gana a cualquier .env que haya en la raíz
     monkeypatch.chdir(RAIZ)
     command.upgrade(ConfigAlembic(str(RAIZ / "alembic.ini")), "head")
     motor = create_engine(url)
     yield motor
+    command.downgrade(ConfigAlembic(str(RAIZ / "alembic.ini")), "base")
     motor.dispose()

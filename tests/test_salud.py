@@ -16,3 +16,9 @@ async def test_health_asincrono():
     async with AsyncClient(transport=ASGITransport(app=modulo.app), base_url="http://prueba") as ac:
         r = await ac.get("/health")
     assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+
+def test_la_portada_reconoce_la_fuente_y_la_licencia(cliente):
+    cuerpo = cliente.get("/").json()
+    assert cuerpo["licencia"] == "CC BY-SA 4.0"
+    assert "32sa-8pi3" in cuerpo["fuente"]
