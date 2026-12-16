@@ -1,5 +1,9 @@
 # trm-api
 
+[![CI](https://github.com/JotaMao1985/trm-api/actions/workflows/ci.yml/badge.svg)](https://github.com/JotaMao1985/trm-api/actions/workflows/ci.yml)
+
+En línea: https://trm-api-dt0x.onrender.com/docs (plan gratuito de Render: si lleva 15 minutos sin peticiones, la primera tarda cerca de un minuto).
+
 Ejemplo trabajado del curso **Python para Desarrollo de APIs e IA** (Universidad Santo Tomás, Facultad de
 Estadística). Es un servicio que crece un paso por semana sobre una sola serie: la **Tasa Representativa del
 Mercado (TRM)** peso-dólar.
