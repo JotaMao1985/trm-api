@@ -143,3 +143,6 @@ Abiertos de Colombia (datos.gov.co), conjunto `32sa-8pi3`. Licencia
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Las tres muestras de `tests/datos/` son extractos de
 ese conjunto, sin cambios, y se comparte con la misma licencia. Hasta `cap-05` la muestra no estaba versionada
 (la excluía el `.gitignore`); llega con `cap-06`.
+
+## Licencia
+El código, MIT (`LICENSE`). Los datos de `tests/datos/`, CC BY-SA 4.0, como los publica su fuente.
