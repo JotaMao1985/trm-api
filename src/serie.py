@@ -74,4 +74,4 @@ class SerieTRM:
         r = self.rendimientos(logaritmicos=True)
         if not 2 <= ventana <= len(r):
             raise ValueError(f"la ventana debe estar entre 2 y {len(r)}; llegó {ventana}")
-        return [statistics.stdev(r[i - ventana:i]) for i in range(ventana, len(r) + 1)]
+        return [statistics.pstdev(r[i - ventana:i]) for i in range(ventana, len(r) + 1)]
