@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 import pydantic
 import requests
-from fastapi import Depends, HTTPException, Query
+from fastapi import Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 from config import Settings
@@ -21,6 +21,7 @@ from db.sesion import motor_para
 from fuentes import FuenteDatosGov, FuenteTRM, construir_serie
 from modelos import RangoFechas
 from serie import SerieTRM
+from volatilidad import Modelo
 
 
 @lru_cache
@@ -90,3 +91,11 @@ def serie_del_rango(rango: Annotated[RangoFechas, Query()], fuente: Fuente) -> S
 
 
 SerieDelRango = Annotated[SerieTRM, Depends(serie_del_rango)]
+
+
+def get_modelo(request: Request) -> Modelo:
+    """El modelo que cargó el lifespan (capítulo 13): el mismo objeto en todas las peticiones de este proceso."""
+    return request.app.state.modelo
+
+
+ModeloServido = Annotated[Modelo, Depends(get_modelo)]

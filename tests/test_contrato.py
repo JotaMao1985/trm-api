@@ -23,6 +23,8 @@ def test_los_parametros_de_rango(esquema):
     ("/exposiciones", "post", {"201", "409", "422"}),
     ("/exposiciones/{exposicion_id}", "delete", {"204", "404", "422"}),
     ("/exposiciones/{exposicion_id}/var", "get", {"200", "404", "422", "502"}),
+    ("/predict", "post", {"201", "422", "502"}),
+    ("/predicciones/evaluacion", "get", {"200", "502"}),
 ])
 def test_cada_ruta_documenta_sus_codigos(esquema, ruta, metodo, codigos):
     assert set(esquema["paths"][ruta][metodo]["responses"]) == codigos
@@ -40,6 +42,7 @@ def test_redoc_y_swagger_responden(cliente):
 
 @pytest.mark.parametrize("ruta, metodo", [
     ("/trm", "get"), ("/trm/revision", "get"), ("/exposiciones", "post"), ("/exposiciones/{exposicion_id}/var", "get"),
+    ("/predict", "post"),
 ])
 def test_el_422_publicado_es_el_propio(esquema, ruta, metodo):
     """Capítulo 7: el manejador cambia el cuerpo del 422, y responses= lo lleva a /docs."""

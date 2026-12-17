@@ -7,3 +7,8 @@ addopts = ["-ra"]
 markers = [
     "migraciones: pruebas sobre una base migrada con Alembic (un archivo de SQLite, o la de URL_PRUEBAS)",
 ]
+
+# scikit-learn y joblib no publican sus tipos: sin esto, mypy se detiene al importarlos (capítulo 13)
+[[tool.mypy.overrides]]
+module = ["joblib", "sklearn.*"]
+ignore_missing_imports = true

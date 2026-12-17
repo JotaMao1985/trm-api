@@ -8,6 +8,8 @@
 !.env.example
 !migraciones
 !src
+!artefactos
+!train.py
 !tests
 **/__pycache__
 **/*.db

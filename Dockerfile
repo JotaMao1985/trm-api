@@ -24,6 +24,7 @@ COPY --from=constructor /opt/venv /opt/venv
 COPY alembic.ini ./
 COPY migraciones ./migraciones
 COPY src ./src
+COPY artefactos ./artefactos
 # Sin el prefijo TRM_: es el nombre corriente para la URL de una base. Donde se despliegue, se define ahí
 ENV DATABASE_URL=sqlite:////datos/trm.db
 USER trm

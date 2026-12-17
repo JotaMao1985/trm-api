@@ -170,3 +170,35 @@ class Portada(BaseModel):
     licencia: str
     licencia_url: str
     cambios: str
+
+
+class PeticionPrediccion(BaseModel):
+    """Lo que recibe POST /predict (capítulo 13): una fecha, no las variables. Esas las calcula el servicio."""
+
+    model_config = ConfigDict(extra="forbid")  # quien mande «fecha» en vez de «corte» recibe un 422, no la de hoy
+
+    corte: date | None = Field(default=None, description="Predecir con lo que se sabía ese día. Si falta, hoy.")
+
+
+class Prediccion(BaseModel):
+    """Cuánto se espera que se mueva la TRM en las cinco observaciones siguientes al corte."""
+
+    id: int = Field(description="El de la fila en registro_prediccion.")
+    version_modelo: str
+    corte: date = Field(description="La última observación que se usó.")
+    volatilidad: float = Field(description="Lo que espera el modelo, en % por observación.")
+    referencia: float = Field(description="Lo que se movió en el último mes, en % por observación: pronosticar sin modelo.")
+
+
+class Evaluacion(BaseModel):
+    """Las predicciones guardadas frente a lo que pasó después."""
+
+    version_modelo: str
+    evaluadas: int = Field(description="Semanas comparadas: ya se cumplieron, no se solapan y el modelo no las vio al entrenarse.")
+    en_espera: int = Field(description="Predicciones cuyas cinco observaciones todavía no se publican.")
+    error_modelo: float | None = Field(default=None, description="Error absoluto medio, en puntos porcentuales. null si no hay ninguna evaluada.")
+    error_referencia: float | None = None
+    ventaja: float | None = Field(default=None, description="error_referencia - error_modelo: positiva si el modelo se equivoca menos.")
+    error_estandar: float | None = Field(default=None, description="El de la ventaja, semana a semana. null con menos de 20 semanas.")
+    conclusion: Literal["aporta", "no_aporta", "no_se_sabe"] = Field(
+        default="no_se_sabe", description="no_se_sabe si la ventaja no llega a dos errores estándar, o con menos de 20 semanas.")

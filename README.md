@@ -8,6 +8,8 @@ Ejemplo trabajado del curso **Python para Desarrollo de APIs e IA** (Universidad
 Estadística). Es un servicio que crece un paso por semana sobre una sola serie: la **Tasa Representativa del
 Mercado (TRM)** peso-dólar.
 
+Con un tablero en https://trm-api-dt0x.onrender.com/tablero/.
+
 Cada etiqueta (`cap-01` … `cap-13`) es el estado del repositorio al terminar ese capítulo. En clase se sigue
 este repositorio; en el trabajo autónomo se aplica el mismo paso al proyecto integrador.
 
@@ -18,7 +20,7 @@ En una máquina con Python 3.14 y git, sin nada más instalado (en Windows, `.ve
 ```bash
 git clone https://github.com/JotaMao1985/trm-api.git
 cd trm-api
-git checkout cap-12
+git checkout cap-13
 python3.14 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
@@ -33,7 +35,7 @@ alembic upgrade head
 uvicorn app:app --app-dir src
 ```
 
-Para otra etiqueta, se cambia `cap-12` por la que se quiera; cada una trae su `requirements.txt`. Hasta `cap-10` ese
+Para otra etiqueta, se cambia `cap-13` por la que se quiera; cada una trae su `requirements.txt`. Hasta `cap-10` ese
 archivo incluye también las herramientas, y no hay `requirements-dev.txt`.
 
 ### Con Docker
@@ -43,8 +45,8 @@ En una máquina con Docker y git, sin Python (desde `cap-11`):
 ```bash
 docker build --target pruebas -t trm-api:pruebas .
 docker run --rm trm-api:pruebas
-docker build -t trm-api:cap-12 .
-docker run -d --name trm -p 127.0.0.1:8000:8000 -v trm-datos:/datos trm-api:cap-12
+docker build -t trm-api:cap-13 .
+docker run -d --name trm -p 127.0.0.1:8000:8000 -v trm-datos:/datos trm-api:cap-13
 ```
 
 Las dos primeras corren la suite dentro de la imagen; las otras construyen la del servicio y lo levantan con sus datos
@@ -139,6 +141,42 @@ local, como la CI (la base queda vacía al terminar):
 
 ```bash
 URL_PRUEBAS=postgresql://trm:prueba@localhost:5432/trm python -m pytest -m migraciones
+```
+
+Desde `cap-13` el servicio predice. `train.py` ajusta una regresión lineal que dice cuánto se moverá la TRM en las
+próximas cinco observaciones, según lo que se movió en la última semana, el último mes y el último trimestre. La guarda en
+`artefactos/volatilidad-1.joblib`, con su ficha al lado (`.json`): los datos, las versiones, los errores de la validación
+y el hash del archivo. Los dos van en git, y 2026 queda fuera del entrenamiento.
+
+```bash
+python train.py
+python scripts/validacion.py
+```
+
+El segundo muestra cómo se eligió: la partición al azar frente a la partición en orden, y el error de cada año frente a
+repetir el último mes. El servicio carga el modelo una vez, al arrancar, y no arranca si el archivo no es el de la ficha, si lo
+guardó otra versión de scikit-learn o si no responde lo mismo. `POST /predict` recibe una fecha (`{"corte": "2026-03-13"}`,
+o `{}` para hoy), calcula las variables con las mismas funciones que `train.py` y guarda la predicción en
+`registro_prediccion`. `GET /predicciones/evaluacion` compara las que ya se cumplieron con lo que pasó, y dice que el modelo
+aporta solo si la ventaja pasa de dos errores estándar. `/tablero/` lo muestra en una página. Para llenar la evaluación con
+días que ya pasaron y que el modelo no vio:
+
+```bash
+python scripts/repasar.py http://127.0.0.1:8000 2025-12-30 2026-12-08
+```
+
+Cuándo reentrenar, decidido antes de mirar los resultados:
+
+1. Se revisa dos veces al año, en fechas fijas, y además si cambia el régimen de la serie o su fuente.
+2. Si la evaluación dice `no_aporta`, primero se comprueban los datos y las variables. Si están bien, se entrena otra versión.
+3. La versión nueva reemplaza a la anterior solo si se equivoca claramente menos en las mismas semanas (otra vez, dos errores
+   estándar), y ninguna de las dos las usó para entrenar. Por eso `--hasta` deja semanas libres.
+
+Para servir otra versión, se entrena con otro nombre y se cambia `TRM_MODELO`:
+
+```bash
+python train.py --hasta 2026-06-30 --version volatilidad-2
+TRM_MODELO=artefactos/volatilidad-2.joblib uvicorn app:app --app-dir src
 ```
 
 ## Datos
