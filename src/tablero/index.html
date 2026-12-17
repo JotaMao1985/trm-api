@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trm-api: cuánto se moverá la TRM</title>
+<style>
+  body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+  form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+  label { display: grid; gap: .25rem; }
+  input, button { font: inherit; padding: .4rem .6rem; }
+  button { background: #4a1a7a; color: #fff; border: 0; border-radius: .4rem; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .error { color: #b91c1c; }
+  footer { margin-top: 2rem; font-size: .875rem; color: #4b5563; }
+</style>
+</head>
+<body>
+<h1>Cuánto se moverá la TRM</h1>
+<p>El modelo mira cuánto se movió la TRM en la última semana, el último mes y el último trimestre, y dice cuánto espera
+que se mueva en las próximas cinco observaciones. No dice si va a subir o a bajar.</p>
+
+<form id="formulario">
+  <label>Con lo que se sabía el día <input name="corte" type="date"></label>
+  <button>Predecir</button>
+</form>
+<p id="prediccion" role="status"></p>
+
+<h2>Cómo le ha ido</h2>
+<p id="evaluacion" role="status"></p>
+
+<footer>TRM: Superintendencia Financiera de Colombia, en <a href="https://www.datos.gov.co/d/32sa-8pi3">datos.gov.co</a>,
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. La volatilidad se calcula aquí.
+<a href="/docs">La API</a>.</footer>
+
+<script>
+const numero = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function mostrar(id, texto, error = false) {
+  const p = document.getElementById(id);
+  p.textContent = texto;  // textContent, no innerHTML: lo que llegue se muestra, no se ejecuta
+  p.className = error ? "error" : "";
+}
+
+// Pide algo a la API y devuelve su JSON. Si no se puede, lanza un error con un texto para quien mira la página.
+async function pedir(id, ruta, opciones) {
+  const aviso = setTimeout(() => mostrar(id, "El servicio está despertando. Puede tardar cerca de un minuto…"), 4000);
+  let respuesta;
+  try {
+    respuesta = await fetch(ruta, opciones);
+  } catch {
+    throw new Error("No hubo respuesta del servicio. Revisa la conexión y vuelve a intentarlo.");
+  } finally {
+    clearTimeout(aviso);
+  }
+  const cuerpo = await respuesta.json().catch(() => ({}));
+  if (respuesta.ok) return cuerpo;
+  if (cuerpo.rechazos) throw new Error(cuerpo.rechazos.map((r) => r.motivo).join("; "));
+  throw new Error(cuerpo.detail ?? `El servicio respondió ${respuesta.status}.`);
+}
+
+async function evaluar() {
+  try {
+    const e = await pedir("evaluacion", "/predicciones/evaluacion");
+    if (e.evaluadas === 0) {
+      mostrar("evaluacion", `Todavía no hay predicciones cumplidas (en espera: ${e.en_espera}).`);
+      return;
+    }
+    const juicio = e.aporta === null ? "Son muy pocas para concluir algo."
+      : e.aporta ? "Por ahora, el modelo aporta." : "Repetir el último mes habría sido mejor: toca revisar el modelo.";
+    mostrar("evaluacion", `En ${e.evaluadas} semana(s) comparada(s), el modelo se equivocó en ${numero.format(e.error_modelo)} `
+      + `puntos, y repetir el último mes, en ${numero.format(e.error_referencia)}. ${juicio}`);
+  } catch (error) {
+    mostrar("evaluacion", error.message, true);
+  }
+}
+
+document.getElementById("formulario").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const boton = evento.target.querySelector("button");
+  const corte = evento.target.corte.value;
+  boton.disabled = true;
+  mostrar("prediccion", "Calculando…");
+  try {
+    const p = await pedir("prediccion", "/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corte ? { corte } : {}),
+    });
+    const cambio = p.volatilidad > p.referencia ? "más" : "menos";
+    mostrar("prediccion", `Con datos hasta el ${p.corte}, se espera un movimiento de ${numero.format(p.volatilidad)} % por `
+      + `observación: ${cambio} que el del último mes, que fue de ${numero.format(p.referencia)} %. Modelo ${p.version_modelo}.`);
+    await evaluar();
+  } catch (error) {
+    mostrar("prediccion", error.message, true);
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+evaluar();
+</script>
+</body>
+</html>

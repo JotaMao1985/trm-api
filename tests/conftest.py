@@ -3,7 +3,7 @@
 Desde el capítulo 8 la configuración, la fuente y el día de hoy son dependencias: las pruebas las cambian con
 app.dependency_overrides, sin tocar ningún módulo. Desde el capítulo 9 la base también: cada prueba tiene la suya,
 vacía y en memoria, y las pruebas de las migraciones usan una en archivo, creada por Alembic. Desde el capítulo 10,
-una fuente que anota lo que se le pide, otra que siempre falla, y ninguna prueba puede salir a la red.
+una fuente que anota lo que se le pide, otra que siempre falla, y ninguna prueba puede salir a la red. Desde el 13, el modelo.
 """
 import logging
 import os
@@ -24,13 +24,16 @@ import app as modulo
 from config import Settings
 from db.sesion import crear_motor
 from db.tablas import Base
-from dependencias import get_db, get_fuente, get_settings, hoy
+from dependencias import get_db, get_fuente, get_modelo, get_settings, hoy
 from fuentes import FuenteMuestra, FuenteTRM
+from volatilidad import Modelo, cargar
 
 RAIZ = pathlib.Path(__file__).parent.parent
 DATOS = pathlib.Path(__file__).parent / "datos"
 NOVIEMBRE = DATOS / "trm_2026_11.json"
 ENERO_A_NOVIEMBRE = DATOS / "trm_2026.json"
+HISTORIA = DATOS / "trm_historia.json"
+ARTEFACTO = RAIZ / "artefactos" / "volatilidad-1.joblib"
 LOCALES = {"127.0.0.1", "::1", "localhost"}
 
 
@@ -98,11 +101,18 @@ def motor_de_prueba() -> Engine:
     return motor
 
 
+@pytest.fixture(scope="session")
+def modelo() -> Modelo:
+    """El modelo que se sirve, cargado una vez para toda la sesión de pruebas, como en el servicio."""
+    return cargar(ARTEFACTO)
+
+
 @pytest.fixture
-def cliente(sustituir, motor_de_prueba):
+def cliente(sustituir, motor_de_prueba, modelo):
     sustituir(get_settings, Settings(_env_file=None))  # las pruebas no leen el .env de quien las corre
     sustituir(get_fuente, FuenteMuestra(NOVIEMBRE))
     sustituir(hoy, date(2026, 11, 30))
+    sustituir(get_modelo, modelo)  # sin lifespan nadie lo carga (capítulo 13)
 
     def db_de_prueba():
         with Session(motor_de_prueba) as sesion:

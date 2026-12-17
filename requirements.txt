@@ -10,3 +10,5 @@ sqlalchemy==2.1.10
 alembic==1.20.1
 psycopg[binary]==3.3.10  # el driver de PostgreSQL; con [binary] trae la librería libpq
 tzdata==2026.6
+scikit-learn==1.10.0
+joblib==1.6.0

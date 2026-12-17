@@ -1,0 +1,66 @@
+{
+  "version": "volatilidad-1",
+  "entrenado_en": "2026-12-17T05:24:16+00:00",
+  "python": "3.14.4",
+  "scikit_learn": "1.10.0",
+  "datos": {
+    "archivo": "trm_historia.json",
+    "sha256": "c6cf037af67bf92ddfdb37f98160fde6240efa5dfe0f18461392444076c59573",
+    "desde": "1999-09-28",
+    "hasta": "2025-12-30",
+    "semanas": 1237
+  },
+  "variables": [
+    "vol_5",
+    "vol_22",
+    "vol_66"
+  ],
+  "intercepto": 0.08566283487956228,
+  "coeficientes": [
+    0.32561295203245766,
+    0.15975334233808117,
+    0.33510302074036463
+  ],
+  "validacion": [
+    {
+      "modelo": 0.1951,
+      "ultima_semana": 0.2138,
+      "ultimo_mes": 0.2331
+    },
+    {
+      "modelo": 0.2316,
+      "ultima_semana": 0.2685,
+      "ultimo_mes": 0.2634
+    },
+    {
+      "modelo": 0.2491,
+      "ultima_semana": 0.3105,
+      "ultimo_mes": 0.2494
+    },
+    {
+      "modelo": 0.2085,
+      "ultima_semana": 0.2509,
+      "ultimo_mes": 0.2449
+    },
+    {
+      "modelo": 0.2639,
+      "ultima_semana": 0.3201,
+      "ultimo_mes": 0.2908
+    }
+  ],
+  "reserva": {
+    "semanas": 44,
+    "modelo": 0.3044,
+    "ultima_semana": 0.3851,
+    "ultimo_mes": 0.3112
+  },
+  "prueba": {
+    "entrada": [
+      0.855370547911465,
+      0.9200423133252258,
+      0.7658178790693354
+    ],
+    "salida": 0.7677902833259136
+  },
+  "sha256": "1ddde24bc67156ec4ad18e425ff563a1efba666b0504e76a59ffe0283496fd4f"
+}

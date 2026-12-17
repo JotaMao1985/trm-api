@@ -2,9 +2,15 @@
 
 La plataforma guarda lo que sale por ahí. El servicio no sabe de archivos ni de rotación.
 """
+import functools
 import logging
 import logging.config
 import time
+from collections.abc import Callable
+from typing import ParamSpec, TypeVar
+
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
 class SinSondeos(logging.Filter):
@@ -39,3 +45,18 @@ def configurar(nivel: str) -> None:
             "alembic": {"level": "WARNING"},  # el lifespan pregunta por la revisión: que no lo anuncie cada vez
         },
     })
+
+
+def cronometrada(funcion: Callable[P, R]) -> Callable[P, R]:
+    """Escribe cuánto tardó cada llamada, también si termina en error (capítulo 13). Con wraps conserva la firma, que es
+    lo que FastAPI lee de una ruta."""
+
+    @functools.wraps(funcion)
+    def envuelta(*args: P.args, **kwargs: P.kwargs) -> R:
+        inicio = time.perf_counter()
+        try:
+            return funcion(*args, **kwargs)
+        finally:
+            logging.getLogger("trm_api.tiempos").info("%s %.1f ms", funcion.__qualname__, 1000 * (time.perf_counter() - inicio))
+
+    return envuelta
