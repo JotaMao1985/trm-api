@@ -165,6 +165,13 @@ días que ya pasaron y que el modelo no vio:
 python scripts/repasar.py http://127.0.0.1:8000 2025-12-30 2026-12-08
 ```
 
+Cuándo reentrenar, decidido antes de mirar los resultados:
+
+1. Se revisa dos veces al año, en fechas fijas, y además si cambia el régimen de la serie o su fuente.
+2. Si la evaluación dice `no_aporta`, primero se comprueban los datos y las variables. Si están bien, se entrena otra versión.
+3. La versión nueva reemplaza a la anterior solo si se equivoca menos en las mismas semanas, y ninguna de las dos las usó
+   para entrenar.
+
 Para servir otra versión, se entrena con otro nombre y se cambia `TRM_MODELO`:
 
 ```bash
