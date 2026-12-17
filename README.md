@@ -169,13 +169,13 @@ Cuándo reentrenar, decidido antes de mirar los resultados:
 
 1. Se revisa dos veces al año, en fechas fijas, y además si cambia el régimen de la serie o su fuente.
 2. Si la evaluación dice `no_aporta`, primero se comprueban los datos y las variables. Si están bien, se entrena otra versión.
-3. La versión nueva reemplaza a la anterior solo si se equivoca menos en las mismas semanas, y ninguna de las dos las usó
-   para entrenar.
+3. La versión nueva reemplaza a la anterior solo si se equivoca claramente menos en las mismas semanas (otra vez, dos errores
+   estándar), y ninguna de las dos las usó para entrenar. Por eso `--hasta` deja semanas libres.
 
 Para servir otra versión, se entrena con otro nombre y se cambia `TRM_MODELO`:
 
 ```bash
-python train.py --hasta 2026-12-08 --version volatilidad-2
+python train.py --hasta 2026-06-30 --version volatilidad-2
 TRM_MODELO=artefactos/volatilidad-2.joblib uvicorn app:app --app-dir src
 ```
 

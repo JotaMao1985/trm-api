@@ -1,7 +1,7 @@
 """Entrena el modelo de volatilidad del capítulo 13 y lo guarda con su ficha.
 
 Desde la raíz:  python train.py
-Con otros datos, otra versión:  python train.py --hasta 2026-12-08 --version volatilidad-2
+Con otros datos, otra versión:  python train.py --hasta 2026-06-30 --version volatilidad-2
 """
 import argparse
 import hashlib
@@ -52,7 +52,7 @@ def entrenar(hasta: date, version: str, salida: pathlib.Path) -> dict:
     completa = leer()
     obs = list(completa)
     X, y, cortes = tabla(completa)
-    # una fila entra si la última observación que usa, la de su respuesta, es anterior al límite
+    # una fila entra si la última observación que usa, la de su respuesta, no es posterior al límite
     n = sum(obs[t + HORIZONTE].desde <= hasta for t in cortes)
     pliegues = [errores(LinearRegression().fit(X[:a[-1] + 1], y[:a[-1] + 1]), X[b[0]:b[-1] + 1], y[b[0]:b[-1] + 1])
                 for a, b in TimeSeriesSplit(n_splits=5).split(X[:n])]
