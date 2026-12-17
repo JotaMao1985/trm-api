@@ -3,6 +3,7 @@
 Cada predicción queda en registro_prediccion, con lo que entró y la versión que respondió. Sin eso no hay forma de saber
 después si el modelo acertó.
 """
+import statistics
 from datetime import date, timedelta
 
 from fastapi import APIRouter
@@ -18,7 +19,7 @@ from volatilidad import HORIZONTE, NOMBRES, VENTANAS, variables, vol
 router = APIRouter(tags=["predicciones"])
 
 DIAS_DE_HISTORIA = 130  # de sobra para 67 observaciones, que son unos 100 días con fines de semana y festivos
-MINIMO_SEMANAS = 20  # con menos, la diferencia entre los dos errores dice poco
+MINIMO_SEMANAS = 20  # con menos, el error estándar mismo es poco fiable
 
 
 @router.post("/predict", status_code=201, responses=FALLA_FUENTE | RECHAZOS)
@@ -69,10 +70,14 @@ def evaluar(modelo: ModeloServido, fuente: Fuente, dia: Hoy, db: BaseDeDatos) ->
                 salida = por_corte[corte]
                 errores.append((abs(salida["volatilidad"] - real), abs(salida["referencia"] - real)))
                 libre = i + HORIZONTE
-    n = len(errores)
-    evaluacion = Evaluacion(version_modelo=modelo.version, evaluadas=n, en_espera=en_espera)
-    if n:
-        del_modelo, de_la_referencia = (sum(e) / n for e in zip(*errores))
-        evaluacion.error_modelo, evaluacion.error_referencia = del_modelo, de_la_referencia
-        evaluacion.aporta = del_modelo < de_la_referencia if n >= MINIMO_SEMANAS else None
+    evaluacion = Evaluacion(version_modelo=modelo.version, evaluadas=len(errores), en_espera=en_espera)
+    if errores:
+        ventajas = [de_la_referencia - del_modelo for del_modelo, de_la_referencia in errores]
+        evaluacion.error_modelo = statistics.fmean(e[0] for e in errores)
+        evaluacion.error_referencia = statistics.fmean(e[1] for e in errores)
+        evaluacion.ventaja = statistics.fmean(ventajas)
+        if len(errores) >= MINIMO_SEMANAS:
+            evaluacion.error_estandar = statistics.stdev(ventajas) / len(ventajas) ** 0.5
+            if abs(evaluacion.ventaja) > 2 * evaluacion.error_estandar:
+                evaluacion.conclusion = "aporta" if evaluacion.ventaja > 0 else "no_aporta"
     return evaluacion

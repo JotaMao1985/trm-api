@@ -93,7 +93,7 @@ def test_si_la_fuente_no_responde_502(cliente, fuente_caida):
 def test_sin_predicciones_no_hay_nada_que_evaluar(cliente, historia):
     assert cliente.get("/predicciones/evaluacion").json() == {
         "version_modelo": "volatilidad-1", "evaluadas": 0, "en_espera": 0,
-        "error_modelo": None, "error_referencia": None, "aporta": None}
+        "error_modelo": None, "error_referencia": None, "ventaja": None, "error_estandar": None, "conclusion": "no_se_sabe"}
 
 
 def test_que_cuenta_y_que_no(cliente, historia):
@@ -103,7 +103,7 @@ def test_que_cuenta_y_que_no(cliente, historia):
                   "2026-12-04"):  # todavía no pasan cinco observaciones
         assert predecir(cliente, corte).status_code == 201
     e = cliente.get("/predicciones/evaluacion").json()
-    assert (e["evaluadas"], e["en_espera"], e["aporta"]) == (1, 1, None)
+    assert (e["evaluadas"], e["en_espera"], e["error_estandar"], e["conclusion"]) == (1, 1, None, "no_se_sabe")
 
 
 def test_el_error_es_el_de_la_cuenta_a_mano(cliente, historia):
@@ -124,9 +124,23 @@ def test_repasar_2026_da_los_errores_de_la_ficha(cliente, historia, modelo):
         assert predecir(cliente, str(o.desde)).status_code == 201
     e = cliente.get("/predicciones/evaluacion").json()
     reserva = modelo.ficha["reserva"]
-    assert e["evaluadas"] == reserva["semanas"] and e["aporta"] is True
+    assert e["evaluadas"] == reserva["semanas"]
     assert e["error_modelo"] == pytest.approx(reserva["modelo"], abs=1e-4)
     assert e["error_referencia"] == pytest.approx(reserva["ultimo_mes"], abs=1e-4)
+    assert 0 < e["ventaja"] < 2 * e["error_estandar"] and e["conclusion"] == "no_se_sabe"  # un año no alcanza
+
+
+@pytest.mark.parametrize("del_modelo, de_la_referencia, conclusion", [(0.0, 9.0, "aporta"), (9.0, 0.0, "no_aporta")])
+def test_una_diferencia_clara_si_se_concluye(cliente, historia, motor_de_prueba, del_modelo, de_la_referencia, conclusion):
+    """Veinte semanas con predicciones inventadas: una siempre lejos de lo que pasó, y la otra cerca."""
+    serie = list(construir_serie(FuenteMuestra(HISTORIA), date(2026, 1, 5), date(2026, 12, 8)))
+    with Session(motor_de_prueba) as db:
+        for o in serie[:100:5]:
+            db.add(RegistroPrediccion(version_modelo="volatilidad-1", entrada={"corte": str(o.desde)},
+                                      salida={"volatilidad": del_modelo, "referencia": de_la_referencia}))
+        db.commit()
+    e = cliente.get("/predicciones/evaluacion").json()
+    assert (e["evaluadas"], e["conclusion"]) == (20, conclusion)
 
 
 def test_una_observacion_que_la_fuente_ya_no_trae(cliente, historia, sustituir):

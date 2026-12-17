@@ -198,4 +198,7 @@ class Evaluacion(BaseModel):
     en_espera: int = Field(description="Predicciones cuyas cinco observaciones todavía no se publican.")
     error_modelo: float | None = Field(default=None, description="Error absoluto medio, en puntos porcentuales. null si no hay ninguna evaluada.")
     error_referencia: float | None = None
-    aporta: bool | None = Field(default=None, description="¿El modelo se equivoca menos que la referencia? null con menos de 20 semanas.")
+    ventaja: float | None = Field(default=None, description="error_referencia - error_modelo: positiva si el modelo se equivoca menos.")
+    error_estandar: float | None = Field(default=None, description="El de la ventaja, semana a semana. null con menos de 20 semanas.")
+    conclusion: Literal["aporta", "no_aporta", "no_se_sabe"] = Field(
+        default="no_se_sabe", description="no_se_sabe si la ventaja no llega a dos errores estándar, o con menos de 20 semanas.")

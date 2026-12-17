@@ -66,8 +66,11 @@ async function evaluar() {
       mostrar("evaluacion", `Todavía no hay predicciones cumplidas (en espera: ${e.en_espera}).`);
       return;
     }
-    const juicio = e.aporta === null ? "Son muy pocas para concluir algo."
-      : e.aporta ? "Por ahora, el modelo aporta." : "Repetir el último mes habría sido mejor: toca revisar el modelo.";
+    const juicio = {
+      aporta: "El modelo aporta.",
+      no_aporta: "Repetir el último mes habría sido mejor: hay que revisar el modelo.",
+      no_se_sabe: "Con esto no alcanza para decir cuál es mejor.",
+    }[e.conclusion];
     mostrar("evaluacion", `En ${e.evaluadas} semana(s) comparada(s), el modelo se equivocó en ${numero.format(e.error_modelo)} `
       + `puntos, y repetir el último mes, en ${numero.format(e.error_referencia)}. ${juicio}`);
   } catch (error) {

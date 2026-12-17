@@ -157,8 +157,13 @@ El segundo muestra cómo se eligió: la partición al azar frente a la partició
 repetir el último mes. El servicio carga el modelo una vez, al arrancar, y no arranca si el archivo no es el de la ficha, si lo
 guardó otra versión de scikit-learn o si no responde lo mismo. `POST /predict` recibe una fecha (`{"corte": "2026-03-13"}`,
 o `{}` para hoy), calcula las variables con las mismas funciones que `train.py` y guarda la predicción en
-`registro_prediccion`. `GET /predicciones/evaluacion` compara las que ya se cumplieron con lo que pasó, y `/tablero/` lo
-muestra en una página.
+`registro_prediccion`. `GET /predicciones/evaluacion` compara las que ya se cumplieron con lo que pasó, y dice que el modelo
+aporta solo si la ventaja pasa de dos errores estándar. `/tablero/` lo muestra en una página. Para llenar la evaluación con
+días que ya pasaron y que el modelo no vio:
+
+```bash
+python scripts/repasar.py http://127.0.0.1:8000 2025-12-30 2026-12-08
+```
 
 Para servir otra versión, se entrena con otro nombre y se cambia `TRM_MODELO`:
 
